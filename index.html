@@ -13,6 +13,7 @@
 <section id="step-shoot" class="step">
   <div class="stage">
     <video id="v" autoplay playsinline muted class="mirror"></video>
+    <canvas id="view" class="mirror"></canvas>
     <div id="msg">카메라 켜는 중… 권한을 허용해 줘</div>
     <div id="count"></div>
     <div id="progress"></div>
@@ -22,6 +23,12 @@
   <div class="ctrl">
     <button class="main" id="shoot" disabled>촬영 시작 (8장)</button>
     <button id="flip">카메라 전환</button>
+  </div>
+  <div class="opt"><h3>보정 <button id="bOn" aria-pressed="true">켜짐</button></h3>
+    <p class="hint" id="bStatus"></p>
+    <label>눈 크게 <input type="range" id="bEye" min="0" max="100" value="35"></label>
+    <label>턱 갸름 <input type="range" id="bJaw" min="0" max="100" value="35"></label>
+    <label>피부 보정 <input type="range" id="bSkin" min="0" max="100" value="40"></label>
   </div>
   <div class="opt"><h3>컷당 타이머</h3><div class="sw" id="timers"></div></div>
 </section>
@@ -58,6 +65,7 @@
   </div>
 </section>
 </main>
+<script src="beauty.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ async function start(){
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing,width:{ideal:1280},height:{ideal:960}},audio:false});
     v.srcObject=stream;await v.play();
-    v.classList.toggle('mirror',st.facing==='user');
+    v.classList.toggle('mirror',st.facing==='user');$('view').classList.toggle('mirror',st.facing==='user');
     $('msg').hidden=true;$('shoot').disabled=false;
   }catch(e){
     $('msg').textContent=!navigator.mediaDevices?'이 브라우저는 카메라를 못 써. https 주소로 열어줘.':'카메라를 못 켰어: '+(e.name==='NotAllowedError'?'권한이 거부됨. 주소창 옆 자물쇠에서 카메라 허용해줘.':e.message);
@@ -44,7 +44,7 @@ function grab(){
   const g=cv.getContext('2d'),vw=v.videoWidth,vh=v.videoHeight,r=W/H;
   let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
   if(st.facing==='user'){g.translate(W,0);g.scale(-1,1)}
-  g.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);
+  g.drawImage(Beauty.ok?$('view'):v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);
   return cv;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -96,5 +96,10 @@ $('save').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='insaeng4cut_'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   },'image/jpeg',.92);
 };
+// 뷰티 보정 연결
+if(Beauty.init(v,$('view'),t=>$('bStatus').textContent=t))document.querySelector('.stage').classList.add('fx');
+const bset=()=>Beauty.set({eye:$('bEye').value/100,jaw:$('bJaw').value/100,skin:$('bSkin').value/100});
+for(const id of['bEye','bJaw','bSkin'])$(id).oninput=bset;bset();
+$('bOn').onclick=()=>{const on=$('bOn').getAttribute('aria-pressed')!=='true';$('bOn').setAttribute('aria-pressed',on);$('bOn').textContent=on?'켜짐':'꺼짐';Beauty.enable(on)};
 start();
 }
