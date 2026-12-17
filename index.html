@@ -7,32 +7,55 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>인생<span>네컷</span></h1></header>
+<header><h1>인생네컷</h1></header>
 <main>
-<section>
+<!-- 1단계: 촬영 (8장) -->
+<section id="step-shoot" class="step">
   <div class="stage">
     <video id="v" autoplay playsinline muted class="mirror"></video>
     <div id="msg">카메라 켜는 중… 권한을 허용해 줘</div>
     <div id="count"></div>
+    <div id="progress"></div>
     <div id="flash"></div>
   </div>
   <div class="thumbs" id="thumbs"></div>
   <div class="ctrl">
-    <button class="main" id="shoot" disabled>📸 촬영 시작</button>
+    <button class="main" id="shoot" disabled>촬영 시작 (8장)</button>
     <button id="flip">카메라 전환</button>
   </div>
-  <div class="opt"><h3>타이머</h3><div class="sw" id="timers"></div></div>
-  <div class="opt"><h3>필터</h3><div class="sw" id="filters"></div></div>
-  <div class="opt"><h3>프레임 색</h3><div class="sw" id="frames"></div></div>
-  <div class="opt"><h3>하단 문구</h3><input type="text" id="caption" maxlength="30" placeholder="예: 우리 우정 영원히"></div>
+  <div class="opt"><h3>컷당 타이머</h3><div class="sw" id="timers"></div></div>
 </section>
-<section class="out">
-  <canvas id="c" hidden></canvas>
-  <img id="result" alt="완성된 인생네컷">
+
+<!-- 2단계: 8장 중 4장 고르기 -->
+<section id="step-pick" class="step" hidden>
+  <h2>4장 골라줘 <span id="pickCount">0/4</span></h2>
+  <p class="hint">누른 순서대로 1~4번 칸에 들어가. 다시 누르면 빠짐.</p>
+  <div class="pick" id="pick"></div>
   <div class="ctrl">
-    <button class="main" id="save" disabled>저장하기</button>
+    <button id="reshoot">다시 찍기</button>
+    <button class="main" id="toEdit" disabled>다음</button>
   </div>
-  <p class="hint">사진은 이 기기 안에서만 처리돼. 어디에도 업로드 안 됨.</p>
+</section>
+
+<!-- 3단계: 꾸미기 + 저장 -->
+<section id="step-edit" class="step" hidden>
+  <div class="edit">
+    <div class="out">
+      <canvas id="c" hidden></canvas>
+      <img id="result" alt="완성된 인생네컷">
+    </div>
+    <div>
+      <div class="opt"><h3>필터</h3><div class="sw" id="filters"></div></div>
+      <div class="opt"><h3>프레임 색</h3><div class="sw" id="frames"></div></div>
+      <div class="opt"><h3>하단 문구</h3><input type="text" id="caption" maxlength="30" placeholder="예: 우리 우정 영원히"></div>
+      <div class="ctrl">
+        <button id="backPick">사진 다시 고르기</button>
+        <button class="main" id="save">저장하기</button>
+      </div>
+      <button id="restart">처음부터</button>
+      <p class="hint">사진은 이 기기 안에서만 처리돼. 어디에도 업로드 안 됨.</p>
+    </div>
+  </div>
 </section>
 </main>
 <script src="app.js"></script>

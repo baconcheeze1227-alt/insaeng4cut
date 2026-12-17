@@ -1,22 +1,27 @@
-// 인생네컷 동작 로직. 디자인 바꿀 땐 id만 유지하면 됨.
+// 인생네컷 동작 로직. 디자인 바꿀 땐 index.html의 id만 유지하면 됨.
+// 흐름: 8장 촬영 → 4장 선택(순서대로) → 필터/프레임/문구 → 저장
 {
 const $=id=>document.getElementById(id);
 const v=$('v'),c=$('c'),ctx=c.getContext('2d');
+const TOTAL=8,PICK=4;
 const FILTERS=[['원본','none'],['흑백','grayscale(1) contrast(1.1)'],['뽀샤시','brightness(1.12) saturate(1.1) contrast(.92)'],['따뜻','sepia(.3) saturate(1.2)'],['쿨톤','hue-rotate(-12deg) saturate(.9) brightness(1.05)']];
 const FRAMES=[['#ffffff','#222'],['#111111','#fff'],['#ffd6e0','#7a2a45'],['#cfe8ff','#1d3f66'],['#fff3b0','#6b5a00'],['#d9f7d0','#245a1a']];
-const TIMERS=[3,5,10];
-let st={filter:0,frame:0,timer:0,facing:'user'},shots=[],stream=null,busy=false;
+const TIMERS=[5,8,10];  // 실제 부스는 컷당 약 8~10초
+let st={filter:0,frame:0,timer:1,facing:'user'},shots=[],picked=[],stream=null,busy=false;
+
+function go(step){for(const s of ['shoot','pick','edit'])$('step-'+s).hidden=s!==step;if(step==='edit')render();if(step==='pick')drawPick()}
 
 function sw(el,list,key,label){
   el.innerHTML=list.map((x,i)=>`<button data-i="${i}" ${label?'':`class="dot" style="background:${x[0]}" aria-label="프레임 ${i+1}"`} aria-pressed="${st[key]===i}">${label?label(x):''}</button>`).join('');
-  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;st[key]=+b.dataset.i;[...el.children].forEach((x,i)=>x.setAttribute('aria-pressed',i===st[key]));if(key==='filter')v.style.filter=FILTERS[st.filter][1];render()};
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;st[key]=+b.dataset.i;[...el.children].forEach((x,i)=>x.setAttribute('aria-pressed',i===st[key]));render()};
 }
 sw($('timers'),TIMERS,'timer',t=>t+'초');
 sw($('filters'),FILTERS,'filter',f=>f[0]);
 sw($('frames'),FRAMES,'frame');
 $('caption').oninput=render;
 
-function drawThumbs(){$('thumbs').innerHTML=[0,1,2,3].map(i=>`<div>${shots[i]?`<img src="${shots[i].toDataURL('image/jpeg',.7)}" alt="${i+1}번째 컷">`:i+1}</div>`).join('')}
+const url=cv=>cv._u||(cv._u=cv.toDataURL('image/jpeg',.7));
+function drawThumbs(){$('thumbs').innerHTML=Array.from({length:TOTAL},(_,i)=>`<div>${shots[i]?`<img src="${url(shots[i])}" alt="${i+1}번째 사진">`:i+1}</div>`).join('')}
 drawThumbs();
 
 async function start(){
@@ -33,41 +38,53 @@ async function start(){
 }
 $('flip').onclick=()=>{if(busy)return;st.facing=st.facing==='user'?'environment':'user';start()};
 
+// 원본(필터 없이)으로 저장. 필터는 꾸미기 단계에서 입힘.
 function grab(){
   const W=900,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const g=cv.getContext('2d'),vw=v.videoWidth,vh=v.videoHeight,r=W/H;
   let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
-  g.filter=FILTERS[st.filter][1];
   if(st.facing==='user'){g.translate(W,0);g.scale(-1,1)}
   g.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);
-  cv.filterIdx=st.filter;return cv;
+  return cv;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('shoot').onclick=async()=>{
-  if(busy)return;busy=true;shots=[];drawThumbs();render();
-  $('shoot').disabled=$('flip').disabled=$('save').disabled=true;
-  for(let i=0;i<4;i++){
+  if(busy)return;busy=true;shots=[];picked=[];drawThumbs();
+  $('shoot').disabled=$('flip').disabled=true;
+  for(let i=0;i<TOTAL;i++){
+    $('progress').textContent=`${i+1} / ${TOTAL}`;
     for(let s=TIMERS[st.timer];s>0;s--){$('count').textContent=s;await sleep(1000)}
     $('count').textContent='';
     shots[i]=grab();
     $('flash').classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>$('flash').classList.remove('on')));
-    drawThumbs();render();await sleep(700);
+    drawThumbs();await sleep(600);
   }
-  busy=false;$('shoot').disabled=$('flip').disabled=false;$('shoot').textContent='🔁 다시 찍기';$('save').disabled=false;
+  $('progress').textContent='';busy=false;$('shoot').disabled=$('flip').disabled=false;
+  go('pick');
 };
 
+function drawPick(){
+  $('pick').innerHTML=shots.map((s,i)=>{const n=picked.indexOf(i);return `<button data-i="${i}" aria-pressed="${n>=0}" aria-label="${i+1}번째 사진"><img src="${url(s)}" alt=""><span>${n>=0?n+1:''}</span></button>`}).join('');
+  $('pickCount').textContent=`${picked.length}/${PICK}`;
+  $('toEdit').disabled=picked.length!==PICK;
+}
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,n=picked.indexOf(i);
+  if(n>=0)picked.splice(n,1);else if(picked.length<PICK)picked.push(i);drawPick()};
+$('toEdit').onclick=()=>go('edit');
+$('reshoot').onclick=()=>{shots=[];picked=[];drawThumbs();go('shoot')};
+$('backPick').onclick=()=>go('pick');
+$('restart').onclick=$('reshoot').onclick;
+
 function render(){
+  if(picked.length!==PICK)return;
   const [bg,ink]=FRAMES[st.frame],P=40,G=24,W=900+P*2,PH=675,FOOT=170;
   c.width=W;c.height=P+PH*4+G*3+FOOT;
   ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);
-  for(let i=0;i<4;i++){
-    const y=P+i*(PH+G);
-    if(shots[i])ctx.drawImage(shots[i],P,y);
-    else{ctx.fillStyle=ink+'22';ctx.fillRect(P,y,900,PH);ctx.fillStyle=ink+'66';ctx.font='80px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i+1,W/2,y+PH/2)}
-  }
+  ctx.filter=FILTERS[st.filter][1];
+  picked.forEach((idx,i)=>ctx.drawImage(shots[idx],P,P+i*(PH+G)));
+  ctx.filter='none';
   const fy=P+PH*4+G*3;ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';
-  const cap=$('caption').value.trim();
-  ctx.font='56px sans-serif';ctx.fillText(cap||'인생네컷',W/2,fy+FOOT*.42);
+  ctx.font='bold 56px sans-serif';ctx.fillText($('caption').value.trim()||'인생네컷',W/2,fy+FOOT*.42);
   const d=new Date(),ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
   ctx.font='30px sans-serif';ctx.globalAlpha=.7;ctx.fillText(ds,W/2,fy+FOOT*.78);ctx.globalAlpha=1;
   $('result').src=c.toDataURL('image/jpeg',.92);
@@ -79,5 +96,5 @@ $('save').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='insaeng4cut_'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   },'image/jpeg',.92);
 };
-document.fonts?.ready.then(render);render();start();
+start();
 }
