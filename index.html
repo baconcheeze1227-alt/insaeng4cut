@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인생네컷</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>인생<span>네컷</span></h1></header>
+<main>
+<section>
+  <div class="stage">
+    <video id="v" autoplay playsinline muted class="mirror"></video>
+    <div id="msg">카메라 켜는 중… 권한을 허용해 줘</div>
+    <div id="count"></div>
+    <div id="flash"></div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="ctrl">
+    <button class="main" id="shoot" disabled>📸 촬영 시작</button>
+    <button id="flip">카메라 전환</button>
+  </div>
+  <div class="opt"><h3>타이머</h3><div class="sw" id="timers"></div></div>
+  <div class="opt"><h3>필터</h3><div class="sw" id="filters"></div></div>
+  <div class="opt"><h3>프레임 색</h3><div class="sw" id="frames"></div></div>
+  <div class="opt"><h3>하단 문구</h3><input type="text" id="caption" maxlength="30" placeholder="예: 우리 우정 영원히"></div>
+</section>
+<section class="out">
+  <canvas id="c" hidden></canvas>
+  <img id="result" alt="완성된 인생네컷">
+  <div class="ctrl">
+    <button class="main" id="save" disabled>저장하기</button>
+  </div>
+  <p class="hint">사진은 이 기기 안에서만 처리돼. 어디에도 업로드 안 됨.</p>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
