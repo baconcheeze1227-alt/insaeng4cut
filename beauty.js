@@ -69,6 +69,7 @@ function updateFace(pts){
   const n={eL:mid(l1,l2),eR:mid(r1,r2),eRad:(dist(l1,l2)+dist(r1,r2))/2*1.05,
     fC:mid(top,chin),fAx:[fw/2,dist(top,chin)/2],jRad:fw*.28,bp:Math.max(1,fw/110),
     jP:JAW.map(P)};
+  n.roll=Math.atan2(n.eR[1]-n.eL[1],n.eR[0]-n.eL[0]);
   n.jD=n.jP.map(p=>{const dx=p[0]-nose[0],dy=(p[1]-nose[1])*.25,l=Math.hypot(dx,dy)||1;return [dx/l,dy/l]});
   if(!face){face=n;return}
   const k=.5,mix=(a,b)=>Array.isArray(a)?a.map((x,i)=>mix(x,b[i])):a+(b-a)*k;
@@ -107,6 +108,8 @@ return {
   },
   set(o){Object.assign(lv,o)},     // {eye,jaw,skin} 0~1
   enable(b){on=b},
-  get canvas(){return canvas}
+  get canvas(){return canvas},
+  // 얼굴 기울기로 본 '세우려면 시계방향으로 몇 번 90도 돌려야 하는지' (0~3). 얼굴 없으면 0
+  quarter(){if(!face)return 0;const d=face.roll*180/Math.PI;return ((Math.round(-d/90))%4+4)%4}
 };
 })();

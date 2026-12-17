@@ -1,5 +1,6 @@
 // Screen studio — 촬영 흐름
-// 1 시작(카메라·보정) → 2 타이머 → 3 촬영(8컷·영상 녹화) → 4 네 장 고르기 → 5 꾸미기 → 6 저장 → 7 QR(준비 중)
+// 1 시작(카메라·보정) → 3 촬영(셔터 버튼 8컷·영상) → 4 네 장 고르기 → 5 꾸미기 → 6 저장
+// (내부 번호는 그대로, 화면에 보이는 번호는 타이머 단계를 뺀 01~05)
 {
 const $=id=>document.getElementById(id);
 const v=$('v'),c=$('c');let ctx=c.getContext('2d');
@@ -9,8 +10,8 @@ const TIMERS=[5,8,10];
 const CUTS=8, PICK=4;
 const stageEl=$('stage'), previewEl=$('previewBox'), sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const canRec=typeof MediaRecorder!=='undefined';
-let st={filter:0,frame:0,timer:1,facing:'user'}, shots=[], taken=[], picked=[], stream=null, busy=false, camReady=false, step=1;
-let clips=[], clipFacing=[];
+let st={filter:2,frame:0,timer:1,facing:'user'}, shots=[], taken=[], picked=[], stream=null, busy=false, camReady=false, step=1;
+let clips=[], clipFacing=[], clipRot=[], shotN=0, ring=[], ringT=null, vidReady=null;
 const MIME=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>canRec&&MediaRecorder.isTypeSupported?.(m))||'';
 
 /* ── 보정: beauty.js가 항상 자동으로 적용 (끄기·조절 UI 없음) ── */
@@ -31,30 +32,22 @@ let go=function(n){
   if(ss){ss.appendChild(stageEl);if(v.play)v.play().catch(()=>{})}
   if(rs){rs.appendChild(previewEl)}
   document.body.dataset.step=n;
-  $('stepNow').textContent=('0'+Math.min(n,7)).slice(-2)+' / 07';
-  [...$('flowBar').children].forEach((b,i)=>{b.classList.toggle('done',i<Math.min(n-1,6));b.classList.toggle('cur',(n<=6&&i===n-1)||(n===7&&i===6))});
+  const d=n>2?n-1:n;
+  $('stepNow').textContent='0'+d+' / 05';
+  [...$('flowBar').children].forEach((b,i)=>{b.classList.toggle('done',i<d-1);b.classList.toggle('cur',i===d-1)});
+  if(n!==3)ringStop();
   $('prev').style.visibility=n<=1?'hidden':'visible';
-  if(n===3)timerNote();
+  if(n===3)session();
   if(n===5)render();
-  if(n===6){render();$('save').disabled=!shots.length;const ok=picked.length===PICK&&picked.every(i=>clips[i]);$('saveVideo').disabled=!ok;$('vidInfo').textContent=ok?'고른 네 컷 영상':(MIME?'녹화된 영상이 없어요':'영상 녹화를 지원하지 않아요')}
+  if(n===6){render();$('save').disabled=!shots.length;prepVideo()}
   window.scrollTo({top:0,behavior:'smooth'});
 }
-$('prev').onclick=()=>{if(step>1)go(step-1)};
+$('prev').onclick=()=>{if(step>1)go(step===3?1:step-1)};
 document.querySelectorAll('[data-go]').forEach(b=>{b.onclick=()=>go(+b.dataset.go)});
-$('toTimer').onclick=()=>go(2);
-// 2단계에서 고르면 3단계로 넘어가며 바로 촬영 시작 (버튼 두 번 안 누르게)
-$('toShoot').onclick=()=>{go(3);setTimeout(()=>$('shoot').click(),700)};
+$('toTimer').onclick=()=>go(3);   // 타이머 단계 없앰: 바로 촬영 화면
 $('toSave').onclick=()=>go(6);
-$('qrBack').onclick=()=>go(6);
-$('qrPrep').onclick=()=>go(7);
 
-/* ── 타이머 안내 ── */
-function timerNote(){
-  const t=TIMERS[st.timer], total=Math.round(CUTS*(t+0.65));
-  const txt=total>=60?Math.floor(total/60)+'분 '+(total%60)+'초':total+'초';
-  $('timerNote').textContent=CUTS+'컷이면 약 '+txt+' 걸려요';
-  $('camNote').textContent='컷당 '+t+'초 · '+CUTS+'컷 · '+(canRec?'영상 녹화 켜짐':'영상 녹화 지원 안 됨');
-}
+function timerNote(){}
 
 /* ── 카메라 ── */
 async function start(){
@@ -72,52 +65,75 @@ async function start(){
 }
 $('flip').onclick=()=>{if(busy)return;st.facing=st.facing==='user'?'environment':'user';start()};
 
+/* ── 가로/세로 맞추기 ──
+   폰을 가로로 들었는데 화면 회전이 잠겨 있으면 카메라 영상이 옆으로 누워서 들어옴.
+   얼굴 인식으로 두 눈을 잇는 선의 기울기를 보고, 얼굴이 똑바로 서도록 90도 단위로 돌려서 담음. */
+function upright(src,k,cache){
+  if(!k)return src;
+  const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,cv=cache||document.createElement('canvas');
+  const w=k%2?sh:sw,h=k%2?sw:sh;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.translate(w/2,h/2);g.rotate(k*Math.PI/2);g.drawImage(src,-sw/2,-sh/2);
+  return cv;
+}
+// 4:3 칸에 가운데 맞춰 자르기 + 전면 카메라는 좌우 반전
+function fitCut(g,src,x,y,w,h,mirror){
+  const vw=src.videoWidth||src.width,vh=src.videoHeight||src.height;if(!vw)return false;
+  let sw=vw,sh=vw/(w/h);if(sh>vh){sh=vh;sw=vh*(w/h)}
+  g.save();if(mirror){g.translate(x*2+w,0);g.scale(-1,1)}
+  g.drawImage(src,(vw-sw)/2,(vh-sh)/2,sw,sh,x,y,w,h);g.restore();
+}
 /* ── 한 컷 담기 (보정된 화면 그대로, 필터는 꾸미기에서 입힘) ── */
-function grab(){
-  const W=900,H=675,cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const g=cv.getContext('2d'),vw=v.videoWidth,vh=v.videoHeight,r=W/H;
-  let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
-  if(st.facing==='user'){g.translate(W,0);g.scale(-1,1)}
-  g.drawImage(Beauty.ok?$('view'):v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);
+function grab(k){
+  const cv=document.createElement('canvas');cv.width=900;cv.height=675;
+  fitCut(cv.getContext('2d'),upright(Beauty.ok?$('view'):v,k),0,0,900,675,st.facing==='user');
   return cv;
 }
 
-/* ── 촬영 영상 녹화: 컷마다 카운트다운 시작~셔터까지 한 클립 ── */
-function recStart(){
+/* ── 촬영 영상 녹화 ──
+   셔터 직전 2~4초를 남기려고 녹화기를 2초마다 새로 켜고 2개까지만 유지.
+   셔터를 누르면 가장 오래된 녹화기를 그 컷의 클립으로 씀. */
+function recNew(){
   if(!MIME||!stream)return null;
   try{
     const src=Beauty.ok?$('view').captureStream(30):stream;
     const r=new MediaRecorder(src,{mimeType:MIME,videoBitsPerSecond:2.5e6}),parts=[];
     r.ondataavailable=e=>e.data.size&&parts.push(e.data);
     r.done=new Promise(res=>r.onstop=()=>res(new Blob(parts,{type:MIME})));
-    r.start();$('rec').classList.add('on');return r;
+    r.start();return r;
   }catch(e){console.warn(e);return null}
 }
+function ringStop(){clearInterval(ringT);ringT=null;ring.forEach(r=>{try{r.stop()}catch(e){}});ring=[];$('rec').classList.remove('on')}
+function ringStart(){
+  ringStop();const r=recNew();if(!r)return;ring=[r];$('rec').classList.add('on');
+  ringT=setInterval(()=>{const n=recNew();if(n)ring.push(n);while(ring.length>2){try{ring.shift().stop()}catch(e){}}},2000);
+}
+function takeClip(){const r=ring.shift();ringStop();if(!r)return null;try{r.stop()}catch(e){}return r.done}
 
 function syncShots(n){
   $('shotCount').textContent=n+' / '+CUTS;const s2=$('shotCount2');if(s2)s2.textContent=n+' / '+CUTS;
   [...$('shotDots').children].forEach((d,i)=>d.classList.toggle('on',i<n));
 }
 
-/* ── 촬영: 카운트다운 후 8장 자동 촬영 ── */
+/* ── 촬영: 셔터 버튼을 누를 때마다 한 장 (8장). 스페이스/엔터로도 찍힘 ── */
+function session(){
+  taken=[];shots=[];picked=[];clips=[];clipRot=[];shotN=0;vidReady=null;syncShots(0);
+  $('shoot').textContent='셔터 · 1 / '+CUTS;$('shoot').disabled=!camReady;
+  if(camReady)ringStart();
+}
 $('shoot').onclick=async()=>{
-  if(busy||!camReady)return;
-  busy=true;taken=[];shots=[];picked=[];clips=[];document.body.classList.add('is-busy');
-  $('shoot').disabled=true;$('shoot').textContent='촬영 중이에요';$('flip').disabled=true;$('prev').disabled=true;syncShots(0);
-  for(let i=0;i<CUTS;i++){
-    const rec=recStart();
-    for(let s=TIMERS[st.timer];s>0;s--){$('count').textContent=s;await sleep(1000)}
-    $('count').textContent='';
-    taken[i]=grab();clipFacing[i]=st.facing;
-    if(rec){const k=i;rec.stop();rec.done.then(b=>clips[k]=b);$('rec').classList.remove('on')}
-    $('flash').classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>$('flash').classList.remove('on')));
-    syncShots(i+1);
-    await sleep(650);
-  }
-  busy=false;document.body.classList.remove('is-busy');
-  $('shoot').disabled=false;$('flip').disabled=false;$('prev').disabled=false;$('shoot').textContent='다시 찍기';
-  buildPicks();go(4);
+  if(busy||!camReady||shotN>=CUTS)return;
+  busy=true;$('shoot').disabled=true;$('flip').disabled=true;
+  const i=shotN++,k=Beauty.quarter();
+  taken[i]=grab(k);clipFacing[i]=st.facing;clipRot[i]=k;
+  const cp=takeClip();if(cp)cp.then(b=>clips[i]=b);
+  $('flash').classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>$('flash').classList.remove('on')));
+  syncShots(shotN);
+  await sleep(450);
+  busy=false;$('flip').disabled=false;
+  if(shotN>=CUTS){buildPicks();go(4);return}
+  ringStart();$('shoot').textContent='셔터 · '+(shotN+1)+' / '+CUTS;$('shoot').disabled=false;
 };
+document.addEventListener('keydown',e=>{if(step===3&&(e.code==='Space'||e.key==='Enter')&&!e.repeat){e.preventDefault();$('shoot').click()}});
 
 /* ── 4장 고르기 ── */
 function buildPicks(){
@@ -142,6 +158,7 @@ $('thumbs').onclick=e=>{
   if(k>=0)picked.splice(k,1);else if(picked.length<PICK)picked.push(i);else return;
   syncPicks();
 };
+$('reshoot').onclick=()=>go(3);
 $('toDeco').onclick=()=>{shots=picked.map(i=>taken[i]);go(5)};
 
 const art=(fx,W,H,TH,P,FOOT,L)=>{
@@ -276,7 +293,7 @@ function paint(cv,K,cut){
   ctx.fillText('P H O T O   S I G N A T U R E',W/2,TH+FOOT*.17);
   ctx.globalAlpha=1;
   ctx.font='400 62px "Gowun Batang", serif';
-  ctx.fillText(cap||'인생네컷',W/2,TH+FOOT*.44);
+  ctx.fillText(cap||'Screen studio',W/2,TH+FOOT*.44);
   const d=new Date(),ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
   const my=TH+FOOT*.79;
   ctx.font='500 24px "Plex Mono", monospace';
@@ -297,19 +314,23 @@ function render(){
 /* ── 저장 ── */
 function saveBlob(blob,name){
   const f=new File([blob],name,{type:blob.type||'application/octet-stream'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){navigator.share({files:[f],title:name}).catch(()=>{});return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){navigator.share({files:[f],title:name}).catch(e=>{if(e.name!=='AbortError')dl()});return}
+  dl();
 }
 $('save').onclick=()=>{c.toBlob(b=>saveBlob(b,'screen-studio_4cut_'+Date.now()+'.jpg'),'image/jpeg',.92)};
-// 고른 네 컷의 카운트다운 영상을 프레임 안에서 같이 틀어 영상 파일 하나로 만듦
+// 고른 네 컷의 셔터 직전 영상을 프레임 안에서 같이 틀어 영상 파일 하나로 만듦.
+// 저장 화면에 들어오면 미리 만들어 둠 → 버튼 누르면 사진처럼 바로 다운로드.
 async function makeVideo(){
-  const vids=await Promise.all(picked.map(async i=>{const e=document.createElement('video');e.muted=true;e.playsInline=true;e.src=URL.createObjectURL(clips[i]);
-    await new Promise(r=>{e.onloadeddata=r;e.onerror=r});return e}));
+  const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden';document.body.appendChild(box);
+  const vids=picked.map(i=>{const e=document.createElement('video');e.muted=true;e.playsInline=true;e.setAttribute('playsinline','');e.preload='auto';e.src=URL.createObjectURL(clips[i]);box.appendChild(e);return e});
+  await Promise.all(vids.map(e=>e.play().catch(()=>{})));
+  await Promise.race([Promise.all(vids.map(e=>e.readyState>=2?0:new Promise(r=>e.addEventListener('loadeddata',r,{once:true})))),sleep(4000)]);
+  vids.forEach(e=>{e.pause();try{e.currentTime=0}catch(_){}});
+  const rc=vids.map(()=>document.createElement('canvas'));
   const cv=document.createElement('canvas');
-  const draw=()=>paint(cv,.6,(g,i,x,y,w,h)=>{const e=vids[i],vw=e.videoWidth,vh=e.videoHeight;if(!vw)return false;
-    let sw=vw,sh=vw/(w/h);if(sh>vh){sh=vh;sw=vh*(w/h)}
-    g.save();if(clipFacing[picked[i]]==='user'){g.translate(x*2+w,0);g.scale(-1,1)}
-    g.drawImage(e,(vw-sw)/2,(vh-sh)/2,sw,sh,x,y,w,h);g.restore()});
+  const draw=()=>paint(cv,.6,(g,i,x,y,w,h)=>{const e=vids[i];if(!e.videoWidth)return false;const j=picked[i];
+    return fitCut(g,upright(e,clipRot[j],rc[i]),x,y,w,h,clipFacing[j]==='user')});
   draw();
   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:MIME,videoBitsPerSecond:4e6}),parts=[];
   rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
@@ -317,26 +338,30 @@ async function makeVideo(){
   rec.start();
   await Promise.all(vids.map(e=>e.play().catch(()=>{})));
   let live=true;(function loop(){draw();if(live)requestAnimationFrame(loop)})();
-  await Promise.all(vids.map(e=>e.ended?0:new Promise(r=>e.onended=r)));
+  await Promise.race([Promise.all(vids.map(e=>e.ended?0:new Promise(r=>e.addEventListener('ended',r,{once:true})))),sleep(8000)]);
   draw();await sleep(300);live=false;rec.stop();await done;
-  vids.forEach(e=>URL.revokeObjectURL(e.src));
+  vids.forEach(e=>URL.revokeObjectURL(e.src));box.remove();
   return new Blob(parts,{type:MIME});
 }
-$('saveVideo').onclick=async()=>{
-  const b=$('saveVideo'),t=b.textContent;b.disabled=true;b.textContent='영상 만드는 중이에요…';
-  try{const vb=await makeVideo();window._lastVideo=vb;saveBlob(vb,'screen-studio_clip_'+Date.now()+(MIME.includes('mp4')?'.mp4':'.webm'));b.textContent=t}
-  catch(e){console.warn(e);b.textContent='영상을 만들지 못했어요'}
-  finally{b.disabled=false}
-};
+async function prepVideo(){
+  const b=$('saveVideo');
+  if(!MIME){b.disabled=true;$('vidInfo').textContent='이 브라우저는 영상 녹화를 지원하지 않아요';return}
+  const key=picked.join()+'|'+st.frame+'|'+$('caption').value;
+  if(vidReady&&vidReady.key===key){b.disabled=false;$('vidInfo').textContent='네 컷 영상 준비됐어요';return}
+  b.disabled=true;vidReady=null;$('vidInfo').textContent='영상 만드는 중이에요…';
+  for(let t=0;t<30&&!picked.every(i=>clips[i]);t++)await sleep(100);
+  if(!picked.every(i=>clips[i])){$('vidInfo').textContent='녹화된 영상이 없어요';return}
+  try{const blob=await makeVideo();if(step!==6)return;vidReady={key,blob};window._lastVideo=blob;b.disabled=false;$('vidInfo').textContent='네 컷 영상 준비됐어요'}
+  catch(e){console.warn(e);$('vidInfo').textContent='영상을 만들지 못했어요'}
+}
+// 사진이랑 똑같은 방식으로 저장 (미리 만들어 둬서 누르면 바로 저장됨)
+$('saveVideo').onclick=()=>{if(vidReady)saveBlob(vidReady.blob,'screen-studio_clip_'+Date.now()+(MIME.includes('mp4')?'.mp4':'.webm'))};
 
 /* ── 시작 ── */
-sw($('timers'),TIMERS,'timer',t=>t+'초'+(t===8?'<small>추천</small>':''));
-sw($('filters'),FILTERS,'filter',f=>f[0]);
 sw($('frames'),FRAMES,'frame');
 $('caption').oninput=render;
 if(!MIME){$('saveVideo').textContent='영상 저장 (지원 안 됨)';$('saveNote').textContent='이 브라우저는 영상 녹화를 지원하지 않아 사진만 저장돼요.'}
-timerNote();
-go((new URLSearchParams(location.search).get('step')==='2')?2:1);
+go(1);
 render();
 document.fonts?.ready.then(render);
 // 뷰티 보정: 항상 자동 (눈·턱 35%, 피부 40%)

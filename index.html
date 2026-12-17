@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F6F2EC">
 <title>Screen studio — 네 컷을 화면에 담아요</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body data-step="1">
 
@@ -18,11 +18,11 @@
     <span class="brand-sub">FOUR CUTS · ONE SCREEN</span>
     <div class="top-right">
       <button type="button" class="back" id="prev" aria-label="이전 단계">이전</button>
-      <span class="room-tag">STEP <b id="stepNow">01 / 07</b></span>
+      <span class="room-tag">STEP <b id="stepNow">01 / 05</b></span>
     </div>
   </header>
   <div class="flow-wrap">
-    <div class="flow" id="flowBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="flow" id="flowBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 </div>
 
@@ -55,57 +55,35 @@
     <div class="shot-progress" id="shotDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 
-    <div class="note" id="camNote">컷당 8초 · 8컷 · 영상 녹화 켜짐</div>
+    <div class="note" id="camNote">버튼을 눌러 8컷 · 영상 같이 녹화</div>
 
     <div class="action-bar">
       <button type="button" class="ghost icon" id="flip" aria-label="카메라 전환"><span class="ic-flip" aria-hidden="true"></span></button>
-      <button type="button" class="cta" id="toTimer" disabled>타이머 고르기</button>
-    </div>
-  </section>
-
-  <!-- ═════════ 02 타이머 고르기 ═════════ -->
-  <section class="step" data-step="2" aria-label="2단계 타이머">
-    <div class="s-head">
-      <p class="eyebrow">STEP 02 — TIMER</p>
-      <h1>컷마다<br>몇 초를 셀까요?</h1>
-      <p class="lede">카운트다운이 끝날 때마다 한 장씩 찍혀요. 포즈를 준비할 시간을 골라 주세요.</p>
-    </div>
-
-    <div class="sw seg big" id="timers" role="group" aria-label="타이머"></div>
-    <div class="note center" id="timerNote">8컷이면 약 1분 10초 걸려요</div>
-
-    <div class="recap">
-      <div><span>컷 수</span><b>8컷</b></div>
-      <div><span>고르는 컷</span><b>네 장</b></div>
-      <div><span>영상</span><b>같이 녹화</b></div>
-    </div>
-
-    <div class="action-bar">
-      <button type="button" class="cta" id="toShoot">이 시간으로 촬영하기</button>
+      <button type="button" class="cta" id="toTimer" disabled>촬영하러 가기</button>
     </div>
   </section>
 
   <!-- ═════════ 03 촬영 ═════════ -->
   <section class="step" data-step="3" aria-label="3단계 촬영">
     <div class="s-head">
-      <p class="eyebrow">STEP 03 — SHOOT</p>
-      <h1>카운트다운이 끝나면<br>한 장씩 찍혀요</h1>
-      <p class="lede">8컷을 자동으로 찍어요. 카운트다운 동안 영상도 같이 녹화돼요.</p>
+      <p class="eyebrow">STEP 02 — SHOOT</p>
+      <h1>버튼을 누를 때마다<br>한 장씩 찍혀요</h1>
+      <p class="lede">마음에 드는 순간에 셔터를 눌러 주세요. 8컷을 찍으면 고르기로 넘어가요.</p>
     </div>
 
     <div class="slot" data-slot="stage"></div>
     <div class="shot-progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="note center rec-note"><i aria-hidden="true"></i>영상이 같이 녹화되고 있어요 · 남은 컷 <b id="shotCount2">0 / 8</b></div>
+    <div class="note center rec-note"><i aria-hidden="true"></i>영상이 같이 녹화되고 있어요 · 찍은 컷 <b id="shotCount2">0 / 8</b></div>
 
     <div class="action-bar">
-      <button type="button" class="cta" id="shoot" disabled>촬영 시작</button>
+      <button type="button" class="cta shutter" id="shoot" disabled>셔터</button>
     </div>
   </section>
 
   <!-- ═════════ 04 4장 고르기 ═════════ -->
   <section class="step" data-step="4" aria-label="4단계 네 장 고르기">
     <div class="s-head">
-      <p class="eyebrow">STEP 04 — PICK</p>
+      <p class="eyebrow">STEP 03 — PICK</p>
       <h1>여덟 장 중에<br>네 장을 골라요</h1>
       <p class="lede" id="pickHint">마음에 드는 순서대로 눌러 주세요. 고른 순서가 위에서부터 차례예요.</p>
     </div>
@@ -114,6 +92,7 @@
 
     <div class="pick-bar">
       <span class="pick-count"><b id="pickCount">0</b> / 4 고름</span>
+      <button type="button" class="ghost" id="reshoot">다시 찍기</button>
       <button type="button" class="cta" id="toDeco" disabled>꾸미기</button>
     </div>
   </section>
@@ -121,9 +100,9 @@
   <!-- ═════════ 05 꾸미기 ═════════ -->
   <section class="step" data-step="5" aria-label="5단계 꾸미기">
     <div class="s-head">
-      <p class="eyebrow">STEP 05 — DECORATE</p>
+      <p class="eyebrow">STEP 04 — DECORATE</p>
       <h1>분위기를<br>골라 주세요</h1>
-      <p class="lede">필터와 테두리 색, 하단 문구를 한 화면에서 바꿔요. 바꾸는 대로 미리보기에 바로 보여요.</p>
+      <p class="lede">테두리 색과 하단 문구를 바꿔요. 바꾸는 대로 미리보기에 바로 보여요.</p>
     </div>
 
     <div class="slot" data-slot="result">
@@ -134,10 +113,6 @@
     </div>
 
     <div class="opts">
-      <div class="opt">
-        <div class="opt-head"><h3>필터</h3><span class="sub">사진 분위기</span></div>
-        <div class="sw chips" id="filters"></div>
-      </div>
       <div class="opt">
         <div class="opt-head"><h3>프레임 색</h3><span class="sub">사진 테두리 색</span></div>
         <div class="sw dots" id="frames"></div>
@@ -156,7 +131,7 @@
   <!-- ═════════ 06 저장 ═════════ -->
   <section class="step" data-step="6" aria-label="6단계 저장">
     <div class="s-head">
-      <p class="eyebrow">STEP 06 — SAVE</p>
+      <p class="eyebrow">STEP 05 — SAVE</p>
       <h1>완성됐어요,<br>이제 저장할까요?</h1>
       <p class="lede" id="saveNote">네 컷 사진과 촬영 영상을 각각 저장할 수 있어요.</p>
     </div>
@@ -172,41 +147,15 @@
       <button type="button" class="cta" id="save" disabled>사진 저장</button>
       <button type="button" class="ghost wide" id="saveVideo" disabled>영상 저장</button>
     </div>
-    <button type="button" class="qr-prep" id="qrPrep" aria-label="QR 저장은 준비 중이에요"><i aria-hidden="true"></i>사진·영상 받는 QR · 준비 중</button>
   </section>
 
-  <!-- ═════════ 07 QR (준비 중) ═════════ -->
-  <section class="step" data-step="7" aria-label="7단계 QR">
-    <div class="s-head">
-      <p class="eyebrow">STEP 07 — QR</p>
-      <h1>QR로 한 번에<br>받아 갈 수 있게</h1>
-      <p class="lede">사진과 영상을 받는 QR을 사진 모서리에 붙일 예정이에요. 저장소를 정하면 바로 붙여요.</p>
-    </div>
-
-    <div class="slot" data-slot="result"></div>
-
-    <div class="qr-card">
-      <div class="qr-box" role="img" aria-label="QR 자리">
-        <span>QR</span>
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 6h12v12H6zM30 6h12v12H30zM6 30h12v12H6z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 11h2v2h-2zM35 11h2v2h-2zM11 35h2v2h-2z" fill="currentColor"/><path d="M25 25h6v6h-6zM33 25h4v4h-4zM25 35h4v4h-4zM35 35h7v7h-7z" fill="currentColor"/></svg>
-      </div>
-      <div class="qr-text">
-        <h3>아직 준비 중이에요</h3>
-        <p>저장소가 정해지면 사진과 영상이 이 QR로 연결돼요. 지금은 저장 화면에서 사진·영상을 각각 저장할 수 있어요.</p>
-      </div>
-    </div>
-
-    <div class="action-bar">
-      <button type="button" class="cta" id="qrBack">저장 화면으로</button>
-    </div>
-  </section>
 
 </div>
 
 
 <footer class="foot"><span>SCREEN STUDIO — FOUR CUTS, ONE SCREEN</span><span>사진과 영상은 이 기기 안에서만 처리돼요</span></footer>
 
-<script src="beauty.js?v=1"></script>
-<script src="app.js?v=5"></script>
+<script src="beauty.js?v=2"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -309,3 +309,16 @@ body.is-busy .action-bar{pointer-events:none;opacity:.5}
 .stage.fx video{opacity:0;pointer-events:none}
 .stage:not(.fx) #view{display:none}
 .shell{grid-template-columns:minmax(0,1fr);max-width:760px}
+/* 피드백 반영 (Claude) */
+body[data-step="3"] .shell{max-width:1080px}
+body[data-step="3"] .s-head .lede{display:none}
+.cta.shutter{font-size:20px;min-height:64px}
+.pick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
+.pick-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pick-bar .cta{flex:1 1 160px}
+.pick-bar .ghost{min-height:48px;padding:0 18px}
+.flow{grid-template-columns:repeat(5,1fr)!important}
+.step{max-width:640px;margin-inline:auto;width:100%}
+.step[data-step="3"]{max-width:960px}
+.step[data-step="4"]{max-width:860px}
+body[data-step="3"] .stage{max-height:72vh;margin-inline:auto}
