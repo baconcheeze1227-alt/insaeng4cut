@@ -50,14 +50,14 @@ function setupGL(){
 }
 
 async function loadFace(){
-  onStatus('얼굴 인식 준비 중…');
+  onStatus('얼굴 인식 준비 중이에요…');
   try{
     const {FaceLandmarker,FilesetResolver}=await import(MP+'/vision_bundle.mjs');
     const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
     const make=d=>FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1});
     lm=await make('GPU').catch(()=>make('CPU'));
-    onStatus('보정 켜짐');
-  }catch(e){console.warn(e);onStatus('보정 기능을 못 불러왔어. 원본으로 찍혀.')}
+    onStatus('보정이 켜졌어요');
+  }catch(e){console.warn(e);onStatus('보정 기능을 불러오지 못했어요. 원본으로 찍혀요.')}
 }
 
 // 랜드마크 → 셰이더 값. 떨림 줄이려고 이전 값과 섞음.
@@ -102,7 +102,7 @@ return {
   init(v,cv,status){
     video=v;canvas=cv;if(status)onStatus=status;
     try{this.ok=setupGL()}catch(e){console.warn(e);this.ok=false}
-    if(!this.ok){onStatus('이 기기는 보정을 지원 안 해. 원본으로 찍혀.');return false}
+    if(!this.ok){onStatus('이 기기는 보정을 지원하지 않아요. 원본으로 찍혀요.');return false}
     requestAnimationFrame(frame);loadFace();return true;
   },
   set(o){Object.assign(lv,o)},     // {eye,jaw,skin} 0~1

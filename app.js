@@ -42,7 +42,8 @@ let go=function(n){
 $('prev').onclick=()=>{if(step>1)go(step-1)};
 document.querySelectorAll('[data-go]').forEach(b=>{b.onclick=()=>go(+b.dataset.go)});
 $('toTimer').onclick=()=>go(2);
-$('toShoot').onclick=()=>go(3);
+// 2단계에서 고르면 3단계로 넘어가며 바로 촬영 시작 (버튼 두 번 안 누르게)
+$('toShoot').onclick=()=>{go(3);setTimeout(()=>$('shoot').click(),700)};
 $('toSave').onclick=()=>go(6);
 $('qrBack').onclick=()=>go(6);
 $('qrPrep').onclick=()=>go(7);
@@ -59,14 +60,14 @@ function timerNote(){
 async function start(){
   stream?.getTracks().forEach(t=>t.stop());
   camReady=false;$('toTimer').disabled=true;
-  $('msg').hidden=false;$('msg').textContent='카메라 켜는 중… 권한을 허용해 줘';
+  $('msg').hidden=false;$('msg').textContent='카메라를 켜는 중이에요. 권한을 허용해 주세요.';
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing,width:{ideal:1280},height:{ideal:960}},audio:false});
     v.srcObject=stream;await v.play();
     v.classList.toggle('mirror',st.facing==='user');$('view').classList.toggle('mirror',st.facing==='user');
     $('msg').hidden=true;$('shoot').disabled=false;camReady=true;$('toTimer').disabled=false;applyLive();
   }catch(e){
-    $('msg').textContent=!navigator.mediaDevices?'이 브라우저는 카메라를 못 써. https 주소로 열어줘.':'카메라를 못 켰어: '+(e.name==='NotAllowedError'?'권한이 거부됨. 주소창 옆 자물쇠에서 카메라 허용해줘.':e.message);
+    $('msg').textContent=!navigator.mediaDevices?'이 브라우저에서는 카메라를 쓸 수 없어요. https 주소로 열어 주세요.':'카메라를 켜지 못했어요: '+(e.name==='NotAllowedError'?'권한이 거부됐어요. 주소창 옆 자물쇠에서 카메라를 허용해 주세요.':e.message);
   }
 }
 $('flip').onclick=()=>{if(busy)return;st.facing=st.facing==='user'?'environment':'user';start()};
@@ -102,7 +103,7 @@ function syncShots(n){
 $('shoot').onclick=async()=>{
   if(busy||!camReady)return;
   busy=true;taken=[];shots=[];picked=[];clips=[];document.body.classList.add('is-busy');
-  $('shoot').disabled=true;$('flip').disabled=true;$('prev').disabled=true;syncShots(0);
+  $('shoot').disabled=true;$('shoot').textContent='촬영 중이에요';$('flip').disabled=true;$('prev').disabled=true;syncShots(0);
   for(let i=0;i<CUTS;i++){
     const rec=recStart();
     for(let s=TIMERS[st.timer];s>0;s--){$('count').textContent=s;await sleep(1000)}
@@ -322,9 +323,9 @@ async function makeVideo(){
   return new Blob(parts,{type:MIME});
 }
 $('saveVideo').onclick=async()=>{
-  const b=$('saveVideo'),t=b.textContent;b.disabled=true;b.textContent='영상 만드는 중…';
+  const b=$('saveVideo'),t=b.textContent;b.disabled=true;b.textContent='영상 만드는 중이에요…';
   try{const vb=await makeVideo();window._lastVideo=vb;saveBlob(vb,'screen-studio_clip_'+Date.now()+(MIME.includes('mp4')?'.mp4':'.webm'));b.textContent=t}
-  catch(e){console.warn(e);b.textContent='영상 만들기 실패'}
+  catch(e){console.warn(e);b.textContent='영상을 만들지 못했어요'}
   finally{b.disabled=false}
 };
 
@@ -342,45 +343,4 @@ document.fonts?.ready.then(render);
 if(Beauty.init(v,$('view')))stageEl.classList.add('fx');
 Beauty.set({eye:.35,jaw:.35,skin:.4});
 start();
-/* ── 옆에 띄운 화면 흐름 미리보기 ── */
-const SIDE_INFO={
-  1:{t:'01 시작',c:'카메라를 허용하면 화면이 켜져요.'},
-  2:{t:'02 타이머',c:'컷마다 5 · 8 · 10초 중에 골라요.'},
-  3:{t:'03 촬영',c:'카운트다운 뒤 8장을 찍고, 그동안 영상도 녹화해요.'},
-  4:{t:'04 고르기',c:'8장 중 네 장을 고른 순서대로 담아요.'},
-  5:{t:'05 꾸미기',c:'필터 · 프레임 · 문구를 한 화면에서 바꿔요.'},
-  6:{t:'06 저장',c:'1×4 사진과 촬영 영상을 저장해요.'},
-  7:{t:'07 QR',c:'사진과 영상을 받는 QR은 준비 중이에요.'}
-};
-function sideMock(n){
-  const dots='<i></i>'.repeat(8);
-  const strip='<div class="m-strip"><i></i><i></i><i></i><i></i><b>우리 우정 영원히</b></div>';
-  const bar=(label,ghost)=>`<div class="m-bar">${ghost?'<span class="m-mini"></span>':''}<span class="m-cta">${label}</span></div>`;
-  if(n===1)return `<div class="m-top"><i></i><b>SCREEN STUDIO</b></div><div class="m-h1">먼저 카메라를<br>허용해 주세요</div><div class="m-stage"><span class="m-msg">권한을 허용해 줘</span></div><div class="m-dots">${dots}</div>${bar('타이머 고르기',1)}`;
-  if(n===2)return `<div class="m-top"><i></i><b>SCREEN STUDIO</b></div><div class="m-h1">컷마다<br>몇 초를 셀까요?</div><div class="m-pills"><span></span><span class="on">8초</span><span></span></div><div class="m-3"><i></i><i></i><i></i></div>${bar('촬영 시작')}`;
-  if(n===3)return `<div class="m-top"><i></i><b>SCREEN STUDIO</b></div><div class="m-h1">카운트다운이 끝나면<br>한 장씩 찍혀요</div><div class="m-stage big"><span class="m-rec"></span><span class="m-count">3</span></div><div class="m-dots">${dots}</div>${bar('촬영 시작')}`;
-  if(n===4)return `<div class="m-top"><i></i><b>SCREEN STUDIO</b></div><div class="m-h1">여덟 장 중에<br>네 장을 골라요</div><div class="m-picks"><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i></div><div class="m-pickbar"><span>4 / 4 고름</span><b>꾸미기</b></div>`;
-  if(n===5)return `<div class="m-top"><i></i><b>SCREEN STUDIO</b></div><div class="m-h1">분위기를<br>골라 주세요</div><div class="m-preview">${strip}</div><div class="m-chips"><span class="on">원본</span><span>흑백</span><span>뽀샤시</span></div><div class="m-fdots"><i></i><i class="on"></i><i></i><i></i></div>${bar('다음')}`;
-  if(n===6)return `<div class="m-top"><i></i><b>SCREEN STUDIO</b></div><div class="m-h1">완성됐어요,<br>이제 저장할까요?</div><div class="m-preview">${strip}</div><div class="m-card"><div class="m-row"><span>사진</span><b>1 × 4 네 컷</b></div><div class="m-row"><span>영상</span><b>촬영 영상</b></div></div><div class="m-bar col"><span class="m-cta">사진 저장</span><span class="m-cta g">영상 저장</span></div>`;
-  return `<div class="m-top"><i></i><b>SCREEN STUDIO</b></div><div class="m-h1">QR로 한 번에<br>받아 갈 수 있게</div><div class="m-preview">${strip}</div><div class="m-card qr"><span class="m-qr">QR</span><div><b>아직 준비 중이에요</b><em>저장소가 정해지면 붙여요</em></div></div>${bar('저장 화면으로')}`;
-}
-function sideShow(n){
-  const info=SIDE_INFO[n]||SIDE_INFO[1];
-  $('sideStage').innerHTML='<div class="phone">'+sideMock(n)+'</div>';
-  $('sideNow').textContent=info.t;
-  $('sideCap').textContent=info.c;
-  [...$('sideList').children].forEach((li,i)=>li.classList.toggle('on',i===n-1));
-}
-
-$('sideList').onclick=e=>{
-  const b=e.target.closest('button[data-s]');if(!b)return;
-  sideShow(+b.dataset.s);
-  
-};
-$('sideFab').onclick=()=>{document.body.classList.toggle('side-open');sideShow(step)};
-sideShow(step);
-const _go=go;
-go=function(n){_go(n);sideShow(n)};
-window.__sideShow=sideShow;
-window.__go=function(n){go(n)};
 }

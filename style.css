@@ -308,3 +308,4 @@ body.is-busy .action-bar{pointer-events:none;opacity:.5}
 #view.mirror{transform:scaleX(-1)}
 .stage.fx video{opacity:0;pointer-events:none}
 .stage:not(.fx) #view{display:none}
+.shell{grid-template-columns:minmax(0,1fr);max-width:760px}
