@@ -304,3 +304,27 @@ body[data-step="0"] .shell{max-width:none;padding:0}
 }
 /* 더블탭·핀치 확대 막기 (Claude, 지우지 말 것) */
 html,body,*{touch-action:manipulation}
+
+/* 패드·큰 화면: 가운데 작은 창 대신 화면을 꽉 채움 (Claude) */
+@media (min-width:700px){
+  .top,.flow-wrap,.foot{max-width:none;padding-left:max(32px,4vw);padding-right:max(32px,4vw)}
+  .shell{max-width:none;padding:0 max(32px,4vw)}
+  body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  .shell{flex:1}
+  h1{font-size:clamp(30px,3.4vw,42px)}
+  .lede{font-size:clamp(14.5px,1.5vw,17px)}
+  .fmt-grid{gap:clamp(12px,2vw,24px)}
+  .fmt-shot{height:clamp(150px,24vw,280px)}
+  .pg-a{width:clamp(44px,6vw,80px);height:clamp(104px,15vw,200px)}
+  .pg-b{width:clamp(88px,13vw,170px);height:clamp(88px,13vw,170px)}
+  .pg-c{width:clamp(150px,20vw,260px);height:clamp(54px,7vw,92px)}
+  .fmt-name{font-size:clamp(17px,2vw,23px)}
+  .step[data-step="2"] .stage{max-height:62vh;margin:0 auto}
+  .pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #result{max-height:min(68vh,900px)}
+  .preview-box{min-height:40vh}
+}
+@media (min-width:700px) and (orientation:portrait){
+  .step[data-step="3"] .stage{aspect-ratio:3/4;max-height:62vh;width:auto;margin:0 auto}
+}
+@media (min-width:1200px){.pick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
