@@ -147,6 +147,5 @@ $('save').onclick=()=>c.toBlob(b=>saveBlob(b,'insaeng4cut_'+Date.now()+'.jpg'),'
 if(Beauty.init(v,$('view'),t=>$('bStatus').textContent=t))document.querySelector('.stage').classList.add('fx');
 // 자동 보정 세기 (0~1, beauty.js의 MAX 대비). 사용자 조절 없이 이 값으로 고정.
 Beauty.set({eye:.35,jaw:.35,skin:.4});
-$('bOn').onclick=()=>{const on=$('bOn').getAttribute('aria-pressed')!=='true';$('bOn').setAttribute('aria-pressed',on);$('bOn').textContent=on?'켜짐':'꺼짐';Beauty.enable(on)};
 start();
 }
