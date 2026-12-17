@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://baconcheeze1227-alt.github.io/insaeng4cut/og.png">
 <meta property="og:url" content="https://baconcheeze1227-alt.github.io/insaeng4cut/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body data-step="1">
 
@@ -27,20 +27,53 @@
     <span class="brand-sub">FOUR CUTS · ONE SCREEN</span>
     <div class="top-right">
       <button type="button" class="back" id="prev" aria-label="이전 단계">이전</button>
-      <span class="room-tag">STEP <b id="stepNow">01 / 05</b></span>
+      <span class="room-tag">STEP <b id="stepNow">01 / 06</b></span>
     </div>
   </header>
   <div class="flow-wrap">
-    <div class="flow" id="flowBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="flow" id="flowBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 </div>
 
 <div class="shell">
 
-  <!-- ═════════ 01 시작 · 카메라 허용 ═════════ -->
-  <section class="step on" data-step="1" aria-label="1단계 시작">
+  <!-- ═════════ 01 프레임 규격 고르기 ═════════ -->
+  <section class="step on" data-step="1" aria-label="1단계 프레임 규격">
     <div class="s-head">
-      <p class="eyebrow">STEP 01 — START</p>
+      <p class="eyebrow">STEP 01 — FORMAT</p>
+      <h1>어떤 규격으로<br>담을까요?</h1>
+      <p class="lede">완성 사진의 모양을 먼저 골라요. 규격마다 찍는 컷 수가 조금씩 달라요.</p>
+    </div>
+
+    <div class="fmt-grid" id="fmtOptions" role="group" aria-label="프레임 규격">
+      <button type="button" class="fmt on" data-fmt="strip" aria-pressed="true">
+        <span class="fmt-shot"><i class="pg pg-a"><b></b><b></b><b></b><b></b></i></span>
+        <b class="fmt-name">1×4 세로 스트립</b>
+        <span class="fmt-sub">네 컷 · 세로로 길게</span>
+      </button>
+      <button type="button" class="fmt" data-fmt="grid" aria-pressed="false">
+        <span class="fmt-shot"><i class="pg pg-b"><b></b><b></b><b></b><b></b></i></span>
+        <b class="fmt-name">2×2</b>
+        <span class="fmt-sub">네 컷 · 정사각형</span>
+      </button>
+      <button type="button" class="fmt" data-fmt="row" aria-pressed="false">
+        <span class="fmt-shot"><i class="pg pg-c"><b></b><b></b><b></b></i></span>
+        <b class="fmt-name">1×3 가로</b>
+        <span class="fmt-sub">세 컷 · 옆으로 길게</span>
+      </button>
+    </div>
+
+    <div class="note center" id="fmtNote">여덟 장을 찍고 그중 네 장을 골라요.</div>
+
+    <div class="action-bar">
+      <button type="button" class="cta" id="toStart">다음</button>
+    </div>
+  </section>
+
+  <!-- ═════════ 02 시작 · 카메라 허용 ═════════ -->
+  <section class="step" data-step="2" aria-label="2단계 시작">
+    <div class="s-head">
+      <p class="eyebrow">STEP 02 — START</p>
       <h1>먼저 카메라를<br>허용해 주세요</h1>
       <p class="lede">주소창 옆 카메라 아이콘에서 허용을 누르면 화면이 켜져요. 화면은 이 기기 안에서만 써요.</p>
     </div>
@@ -49,29 +82,20 @@
       <div id="stage" class="stage">
         <video id="v" autoplay playsinline muted class="mirror"></video>
         <canvas id="view" class="mirror"></canvas>
-        <div id="msg">카메라를 켜는 중이에요. 권한을 허용해 주세요.</div>
+        <div id="msg">카메라를 켜는 중이에요… 권한을 허용해 주세요</div>
         <div id="count"></div>
         <div id="flash"></div>
         <div class="rec" id="rec" role="status" aria-live="polite"><i aria-hidden="true"></i>REC</div>
         <span class="frame-line" aria-hidden="true"></span>
         <div class="vf" aria-hidden="true">
           <span class="vf-bl">SCREEN STUDIO</span>
-          <span class="vf-br">CUT <b id="shotCount">0 / 8</b></span>
+          <span class="vf-br">보정 자동</span>
         </div>
       </div>
     </div>
 
-    <div class="shot-progress" id="shotDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-
-
-    <div class="note" id="camNote">버튼을 눌러 8컷 · 영상 같이 녹화</div>
-
-    <!-- 규격 고르기 (임시 UI, 디자인 오면 교체) -->
-    <div class="opt" id="layoutOpt">
-      <div class="opt-head"><h3>규격</h3><span class="sub">완성 사진 모양</span></div>
-      <div class="sw chips" id="layouts"></div>
-    </div>
-    <!-- 카메라 고르기: 카메라가 2개 이상일 때만 보임 -->
+    <div class="note center" id="camNote">사진은 화면에 맞춰 자동으로 서요</div>
+    <!-- 카메라 고르기: 카메라가 2개 이상일 때만 보임 (Claude 추가) -->
     <div class="opt" id="camOpt" hidden>
       <div class="opt-head"><h3>카메라</h3></div>
       <select id="camSel" aria-label="카메라 고르기"></select>
@@ -79,40 +103,49 @@
 
     <div class="action-bar">
       <button type="button" class="ghost icon" id="flip" aria-label="카메라 전환"><span class="ic-flip" aria-hidden="true"></span></button>
-      <button type="button" class="cta" id="toTimer" disabled>촬영하러 가기</button>
+      <button type="button" class="cta" id="toShoot" disabled>다음</button>
     </div>
   </section>
 
-  <!-- ═════════ 03 촬영 ═════════ -->
+  <!-- ═════════ 03 촬영 (셔터) ═════════ -->
   <section class="step" data-step="3" aria-label="3단계 촬영">
-    <div class="s-head">
-      <p class="eyebrow">STEP 02 — SHOOT</p>
-      <h1>버튼을 누를 때마다<br>한 장씩 찍혀요</h1>
-      <p class="lede">마음에 드는 순간에 셔터를 눌러 주세요. 8컷을 찍으면 고르기로 넘어가요.</p>
-    </div>
+    <div class="shoot-grid">
+      <div class="slot" data-slot="stage"></div>
+      <div class="shoot-side">
+        <div class="s-head compact">
+          <p class="eyebrow">STEP 03 — SHOOT</p>
+          <h1>한 장씩,<br>셔터를 눌러요</h1>
+          <p class="lede">셔터를 누를 때마다 한 장씩 찍혀요. 다 찍으면 고르는 화면으로 넘어가요.</p>
+        </div>
 
-    <div class="slot" data-slot="stage"></div>
-    <div class="shot-progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="note center rec-note"><i aria-hidden="true"></i>영상이 같이 녹화되고 있어요 · 찍은 컷 <b id="shotCount2">0 / 8</b></div>
+        <div class="shot-progress" id="shotDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="note" id="shootNote"><i class="rec-dot" aria-hidden="true"></i>영상도 같이 녹화되고 있어요</div>
 
-    <div class="action-bar">
-      <button type="button" class="cta shutter" id="shoot" disabled>셔터</button>
+        <div class="shoot-ctrls">
+          <button type="button" class="ghost icon" id="shootRetake" aria-label="처음부터 다시 찍기"><span class="ic-flip" aria-hidden="true"></span></button>
+          <div class="shutter-wrap">
+            <button type="button" class="shutter" id="shoot" aria-label="셔터" disabled><i></i></button>
+            <span class="shutter-label" id="shutterLabel">셔터 · 0 / 8</span>
+          </div>
+          <span class="shoot-spacer" aria-hidden="true"></span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ═════════ 04 4장 고르기 ═════════ -->
-  <section class="step" data-step="4" aria-label="4단계 네 장 고르기">
+  <!-- ═════════ 04 사진 고르기 ═════════ -->
+  <section class="step" data-step="4" aria-label="4단계 사진 고르기">
     <div class="s-head">
-      <p class="eyebrow">STEP 03 — PICK</p>
-      <h1 id="pickTitle">여덟 장 중에<br>네 장을 골라요</h1>
-      <p class="lede" id="pickHint">마음에 드는 순서대로 눌러 주세요. 고른 순서가 위에서부터 차례예요.</p>
+      <p class="eyebrow">STEP 04 — PICK</p>
+      <h1>마음에 드는 컷을<br>골라 주세요</h1>
+      <p class="lede" id="pickHint">얼굴이 잘 나온 순서대로 눌러 주세요. 고른 순서가 사진 차례가 돼요.</p>
     </div>
 
-    <div class="pick-grid" id="thumbs" role="group" aria-label="찍은 여덟 장"></div>
+    <div class="pick-grid" id="thumbs" role="group" aria-label="찍은 사진들"></div>
 
     <div class="pick-bar">
-      <span class="pick-count"><b id="pickCount">0</b> / <span id="pickMax">4</span> 고름</span>
-      <button type="button" class="ghost" id="reshoot">다시 찍기</button>
+      <span class="pick-count"><b id="pickCount">0</b> / <span id="pickNeed">4</span> 고름</span>
+      <button type="button" class="ghost retake" id="retake">다시 찍기</button>
       <button type="button" class="cta" id="toDeco" disabled>꾸미기</button>
     </div>
   </section>
@@ -120,9 +153,9 @@
   <!-- ═════════ 05 꾸미기 ═════════ -->
   <section class="step" data-step="5" aria-label="5단계 꾸미기">
     <div class="s-head">
-      <p class="eyebrow">STEP 04 — DECORATE</p>
-      <h1>분위기를<br>골라 주세요</h1>
-      <p class="lede">테두리 색과 하단 문구를 바꿔요. 바꾸는 대로 미리보기에 바로 보여요.</p>
+      <p class="eyebrow">STEP 05 — DECORATE</p>
+      <h1>테두리와 문구를<br>골라 주세요</h1>
+      <p class="lede">테두리 색과 테마를 바꾸면 미리보기에 바로 보여요. 아래 문구는 사진 맨 아래에 새겨져요.</p>
     </div>
 
     <div class="slot" data-slot="result">
@@ -134,12 +167,12 @@
 
     <div class="opts">
       <div class="opt">
-        <div class="opt-head"><h3>프레임 색</h3><span class="sub">사진 테두리 색</span></div>
-        <div class="sw dots" id="frames"></div>
+        <div class="opt-head"><h3>프레임 색 · 테마</h3><span class="sub">테두리 색과 무늬</span></div>
+        <div class="sw dots" id="frames" role="group" aria-label="프레임 색과 테마"></div>
       </div>
       <div class="opt">
         <div class="opt-head"><h3>하단 문구</h3><span class="sub">사진 아래에 새겨져요</span></div>
-        <input type="text" id="caption" maxlength="30" placeholder="예: 우리 우정 영원히">
+        <input type="text" id="caption" maxlength="30" value="Screen studio" placeholder="예: 우리 우정 영원히">
       </div>
     </div>
 
@@ -151,32 +184,33 @@
   <!-- ═════════ 06 저장 ═════════ -->
   <section class="step" data-step="6" aria-label="6단계 저장">
     <div class="s-head">
-      <p class="eyebrow">STEP 05 — SAVE</p>
+      <p class="eyebrow">STEP 06 — SAVE</p>
       <h1>완성됐어요,<br>이제 저장할까요?</h1>
-      <p class="lede" id="saveNote">네 컷 사진과 촬영 영상을 각각 저장할 수 있어요.</p>
+      <p class="lede" id="saveNote">사진과 영상을 각각 저장할 수 있어요.</p>
     </div>
 
     <div class="slot" data-slot="result"></div>
 
     <div class="card result-card">
-      <div class="rc-line"><span>사진</span><b id="rcLayout">1 × 4 네 컷</b></div>
+      <div class="rc-line"><span>사진</span><b id="picInfo">1 × 4 네 컷</b></div>
       <div class="rc-line"><span>영상</span><b id="vidInfo">촬영 영상</b></div>
     </div>
 
-    <div class="action-bar stack">
+    <div class="action-bar two">
       <button type="button" class="cta" id="save" disabled>사진 저장</button>
-      <button type="button" class="ghost wide" id="saveVideo" disabled>영상 저장</button>
-      <button type="button" class="ghost wide" id="restart">처음으로 (다음 사람 찍기)</button>
+      <button type="button" class="cta ghost-cta" id="saveVideo" disabled>영상 저장</button>
     </div>
+    <button type="button" class="ghost wide restart" id="restart">처음으로 (다음 사람 찍기)</button>
   </section>
 
-
+  <!-- 기능 연결용 (화면에 보이지 않아요) -->
+  <div id="timers" hidden></div>
+  <div id="filters" hidden></div>
 </div>
-
 
 <footer class="foot"><span>SCREEN STUDIO — FOUR CUTS, ONE SCREEN</span><span>사진과 영상은 이 기기 안에서만 처리돼요</span></footer>
 
 <script src="beauty.js?v=2"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
