@@ -322,3 +322,9 @@ body[data-step="3"] .s-head .lede{display:none}
 .step[data-step="3"]{max-width:960px}
 .step[data-step="4"]{max-width:860px}
 body[data-step="3"] .stage{max-height:72vh;margin-inline:auto}
+#camSel{width:100%;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--card2);color:var(--ink);padding:0 10px}
+#camOpt[hidden]{display:none}
+#msg .guide{max-width:440px;text-align:left;font:400 14px/1.7 var(--font)}
+#msg .guide ol{margin:6px 0 0;padding-left:20px}
+#msg .retry{margin-top:6px;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#F3EADC;color:#191512;font:500 15px var(--font)}
+.pick-grid.n3{grid-template-columns:repeat(2,minmax(0,1fr))}
