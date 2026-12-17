@@ -502,7 +502,7 @@ $('restart').onclick=()=>{taken=[];shots=[];picked=[];clips=[];vidReady=null;hiB
 // 화면 확대 막기: 아이폰은 viewport 설정을 무시해서 제스처를 직접 막음
 for(const t of['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
-let lastTap=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTap<350&&!e.target.closest('input,select,textarea'))e.preventDefault();lastTap=t},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTap<350&&!e.target.closest('input,select,textarea,button,a'))e.preventDefault();lastTap=t},{passive:false});
 go(1);
 render();
 document.fonts?.ready.then(render);
