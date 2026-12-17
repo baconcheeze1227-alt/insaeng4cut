@@ -7,7 +7,13 @@ const v=$('v'),c=$('c');let ctx=c.getContext('2d');
 const FILTERS=[['원본','none'],['흑백','grayscale(1) contrast(1.1)'],['뽀샤시','brightness(1.12) saturate(1.1) contrast(.92)'],['따뜻','sepia(.3) saturate(1.2)'],['쿨톤','hue-rotate(-12deg) saturate(.9) brightness(1.05)']];
 const FRAMES=[['#ffffff','#1F1F1F','화이트'],['#111111','#F4F4F4','블랙'],['#ffd6e0','#7a2a45','핑크'],['#cfe8ff','#1d3f66','스카이'],['#fff3b0','#6b5a00','버터'],['#d9f7d0','#245a1a','민트'],['repeating-linear-gradient(90deg,#C6404B 0 5px,#FBF4E6 5px 10px),repeating-linear-gradient(0deg,rgba(198,44,58,.5) 0 5px,transparent 5px 10px)','#14532D','체크','xmas'],['radial-gradient(circle at 30% 32%,#fff 0 2px,transparent 2.4px),radial-gradient(circle at 72% 70%,#fff 0 1.6px,transparent 2px),#1B2D56','#EAF3FF','눈 결정','snow'],['#1F3A34','#FFF3D6','피터팬','pan'],['#FFE08A','#5C4310','팅커벨','tink'],['#E9C48F','#5A3A1E','피노키오','pino']];
 const TIMERS=[5,8,10];
-const CUTS=8, PICK=4;
+const CUTS=8;
+/* ── 규격: 칸 수, 줄·칸 배치, 칸 크기(px) ── */
+const LAYOUTS=[
+  {id:'1x4',name:'1 × 4 세로',n:4,cols:1,rows:4,cw:900,ch:675,word:'네'},
+  {id:'2x2',name:'2 × 2',n:4,cols:2,rows:2,cw:900,ch:675,word:'네'},
+  {id:'1x3',name:'1 × 3 가로',n:3,cols:3,rows:1,cw:600,ch:800,word:'세'}];
+let PICK=4;
 const stageEl=$('stage'), previewEl=$('previewBox'), sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const canRec=typeof MediaRecorder!=='undefined';
 /* ── 무늬 프레임 (태우가 핀터레스트에서 고른 느낌을 직접 그림) ── */
@@ -47,7 +53,7 @@ const PATS={
 const patSwatch=k=>{const cv=document.createElement('canvas');cv.width=cv.height=120;const g=cv.getContext('2d');g.scale(.55,.55);PATS[k].d(g,220,220);return`url(${cv.toDataURL()}) center/cover`};
 FRAMES.push(['mesh','#1F1F1F','망사'],['ribbon','#3A5A8C','리본'],['sosul','#FFFFFF','소슬문'],['stripe','#2D4B6E','스트라이프'],['bok','#E2C27E','복 무늬']);
 FRAMES.forEach(f=>{if(PATS[f[0]]){f[3]='pat:'+f[0];f[0]=patSwatch(f[0])}});
-let st={filter:2,frame:0,timer:1,facing:'user'}, shots=[], taken=[], picked=[], stream=null, busy=false, camReady=false, step=1;
+let st={filter:2,frame:0,timer:1,facing:'user',layout:0,deviceId:null}, shots=[], taken=[], picked=[], stream=null, busy=false, camReady=false, step=1;
 let clips=[], clipFacing=[], clipRot=[], shotN=0, ring=[], ringT=null, vidReady=null;
 const MIME=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>canRec&&MediaRecorder.isTypeSupported?.(m))||'';
 
@@ -76,7 +82,7 @@ let go=function(n){
   $('prev').style.visibility=n<=1?'hidden':'visible';
   if(n===3)session();
   if(n===5)render();
-  if(n===6){render();$('save').disabled=!shots.length;prepVideo()}
+  if(n===6){render();$('save').disabled=!shots.length;prepPhoto();prepVideo();$('rcLayout').textContent=LAYOUTS[st.layout].name+' '+LAYOUTS[st.layout].word+' 컷'}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 $('prev').onclick=()=>{if(step>1)go(step===3?1:step-1)};
@@ -87,20 +93,54 @@ $('toSave').onclick=()=>go(6);
 function timerNote(){}
 
 /* ── 카메라 ── */
+let cams=[];
+const isBack=t=>/back|rear|environment|후면|뒷면/i.test(t||'');
+async function listCams(){
+  try{cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){cams=[]}
+  $('camOpt').hidden=cams.length<2;
+  $('camSel').innerHTML=cams.map((d,i)=>`<option value="${i}">${esc(d.label||('카메라 '+(i+1)))}</option>`).join('');
+  const k=cams.findIndex(d=>d.deviceId===st.deviceId);if(k>=0)$('camSel').value=k;
+}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 권한 거부 등 안 될 때 기기별로 다시 켜는 방법 안내
+function camHelp(e){
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&'ontouchend'in document),android=/Android/.test(ua),mac=/Mac/.test(ua)&&!ios;
+  let title,steps;
+  if(!navigator.mediaDevices){title='이 브라우저에서는 카메라를 쓸 수 없어요.';steps=['https 주소로 열었는지 확인해 주세요.','크롬, 사파리, 엣지 최신 버전에서 열어 주세요.']}
+  else if(e.name==='NotAllowedError'||e.name==='SecurityError'){
+    title='카메라 권한이 꺼져 있어요. 아래 순서로 켜 주세요.';
+    steps=ios?['주소창 왼쪽 "가가" 또는 "aA" 버튼을 눌러요.','"웹사이트 설정" → "카메라" → "허용"을 골라요.','안 보이면 아이폰 설정 → Safari → 카메라 → "허용"으로 바꿔요.','아래 "다시 시도"를 눌러요.']
+      :android?['주소창 왼쪽 자물쇠(또는 설정) 아이콘을 눌러요.','"권한" → "카메라"를 "허용"으로 바꿔요.','아래 "다시 시도"를 눌러요.']
+      :['주소창 왼쪽 자물쇠(또는 설정) 아이콘을 눌러 카메라를 "허용"으로 바꿔요.',...(mac?['그래도 안 되면 Mac 시스템 설정 → 개인정보 보호 및 보안 → 카메라에서 쓰는 브라우저를 켜요.']:['그래도 안 되면 Windows 설정 → 개인 정보 → 카메라에서 앱 접근을 켜요.']),'아래 "다시 시도"를 눌러요. 안 되면 새로고침해 주세요.'];
+  }
+  else if(e.name==='NotFoundError'||e.name==='OverconstrainedError'){title='카메라를 찾지 못했어요.';steps=['카메라가 연결돼 있는지 확인해 주세요.','외장 카메라라면 뺐다가 다시 꽂아 주세요.']}
+  else if(e.name==='NotReadableError'){title='다른 앱이 카메라를 쓰고 있어요.';steps=['줌, 페이스타임 같은 카메라 쓰는 앱을 꺼 주세요.','다른 탭에서 카메라를 쓰고 있으면 닫아 주세요.']}
+  else{title='카메라를 켜지 못했어요.';steps=['새로고침해서 다시 시도해 주세요.']}
+  $('msg').innerHTML=`<div class="guide"><b>${title}</b><ol>${steps.map(x=>'<li>'+x+'</li>').join('')}</ol></div>${navigator.mediaDevices?'<button type="button" class="retry" id="retryCam">다시 시도</button>':''}`;
+  const r=$('retryCam');if(r)r.onclick=()=>{st.deviceId=null;start()};
+}
 async function start(){
   stream?.getTracks().forEach(t=>t.stop());
   camReady=false;$('toTimer').disabled=true;
   $('msg').hidden=false;$('msg').textContent='카메라를 켜는 중이에요. 권한을 허용해 주세요.';
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing,width:{ideal:1280},height:{ideal:960}},audio:false});
+    const pick=st.deviceId?{deviceId:{exact:st.deviceId}}:{facingMode:st.facing};
+    stream=await navigator.mediaDevices.getUserMedia({video:{...pick,width:{ideal:1280},height:{ideal:960}},audio:false});
+    const tr=stream.getVideoTracks()[0],set=tr.getSettings?.()||{};
+    st.deviceId=set.deviceId||null;
+    st.facing=set.facingMode==='environment'||isBack(tr.label)?'environment':'user';   // 후면만 좌우반전 안 함
     v.srcObject=stream;await v.play();
     v.classList.toggle('mirror',st.facing==='user');$('view').classList.toggle('mirror',st.facing==='user');
     $('msg').hidden=true;$('shoot').disabled=false;camReady=true;$('toTimer').disabled=false;applyLive();
-  }catch(e){
-    $('msg').textContent=!navigator.mediaDevices?'이 브라우저에서는 카메라를 쓸 수 없어요. https 주소로 열어 주세요.':'카메라를 켜지 못했어요: '+(e.name==='NotAllowedError'?'권한이 거부됐어요. 주소창 옆 자물쇠에서 카메라를 허용해 주세요.':e.message);
-  }
+    listCams();
+  }catch(e){console.warn(e);camHelp(e)}
 }
-$('flip').onclick=()=>{if(busy)return;st.facing=st.facing==='user'?'environment':'user';start()};
+$('camSel').onchange=()=>{const d=cams[+$('camSel').value];if(!d||busy)return;st.deviceId=d.deviceId;start()};
+// 전환 버튼: 카메라가 여러 개면 다음 카메라로, 아니면 전면/후면 바꾸기
+$('flip').onclick=()=>{if(busy)return;
+  if(cams.length>1){const k=cams.findIndex(d=>d.deviceId===st.deviceId);st.deviceId=cams[(k+1)%cams.length].deviceId}
+  else{st.deviceId=null;st.facing=st.facing==='user'?'environment':'user'}
+  start()};
 
 /* ── 가로/세로 맞추기 ──
    폰을 가로로 들었는데 화면 회전이 잠겨 있으면 카메라 영상이 옆으로 누워서 들어옴.
@@ -120,9 +160,12 @@ function fitCut(g,src,x,y,w,h,mirror){
   g.drawImage(src,(vw-sw)/2,(vh-sh)/2,sw,sh,x,y,w,h);g.restore();
 }
 /* ── 한 컷 담기 (보정된 화면 그대로, 필터는 꾸미기에서 입힘) ── */
+// 카메라 원본 해상도 그대로 담음 (4:3으로만 자름). 칸 모양에 맞춘 자르기는 합칠 때 함.
 function grab(k){
-  const cv=document.createElement('canvas');cv.width=900;cv.height=675;
-  fitCut(cv.getContext('2d'),upright(Beauty.ok?$('view'):v,k),0,0,900,675,st.facing==='user');
+  const src=upright(Beauty.ok?$('view'):v,k),sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;
+  const w=Math.round(Math.min(sw,sh*4/3)),h=Math.round(w*3/4);
+  const cv=document.createElement('canvas');cv.width=w||900;cv.height=h||675;
+  fitCut(cv.getContext('2d'),src,0,0,cv.width,cv.height,st.facing==='user');
   return cv;
 }
 
@@ -187,7 +230,8 @@ function syncPicks(){
   });
   $('pickCount').textContent=picked.length;
   $('toDeco').disabled=picked.length!==PICK;
-  $('pickHint').textContent=picked.length===PICK?'네 장을 다 골랐어요. 바꾸려면 하나를 빼 주세요.':'마음에 드는 순서대로 눌러 주세요. 고른 순서가 위에서부터 차례예요.';
+  const L=LAYOUTS[st.layout];
+  $('pickHint').textContent=picked.length===PICK?L.word+' 장을 다 골랐어요. 바꾸려면 하나를 빼 주세요.':'마음에 드는 순서대로 눌러 주세요. 고른 순서가 위에서부터 차례예요.';
 }
 $('thumbs').onclick=e=>{
   const b=e.target.closest('.pick');if(!b)return;
@@ -309,20 +353,20 @@ const art=(fx,W,H,TH,P,FOOT,L)=>{
 // cv: 그릴 캔버스, K: 배율, cut(g,i,x,y,w,h): 칸 하나 그리기 (없으면 false 반환)
 function paint(cv,K,cut){
   const prev=ctx;ctx=cv.getContext('2d');
-  const F=FRAMES[st.frame],bg=F[0],ink=F[1],fx=F[3],P=46,G=28,W=900+P*2,PH=675,FOOT=200;
-  const TH=P+PH*4+G*3;
-  const ink6='#'+[...ink.slice(1)].map(ch=>ch+ch).join('');
+  const F=FRAMES[st.frame],bg=F[0],ink=F[1],fx=F[3],L=LAYOUTS[st.layout],P=46,G=28,CW=L.cw,PH=L.ch,FOOT=200;
+  const W=P*2+L.cols*CW+(L.cols-1)*G,TH=P+L.rows*PH+(L.rows-1)*G;
+  const ink6=ink.length===4?'#'+[...ink.slice(1)].map(ch=>ch+ch).join(''):ink.slice(0,7);
   const cw=Math.round(W*K),chh=Math.round((TH+FOOT)*K);if(cv.width!==cw||cv.height!==chh){cv.width=cw;cv.height=chh}
   ctx.setTransform(K,0,0,K,0,0);ctx.globalAlpha=1;ctx.textAlign='center';ctx.textBaseline='middle';
   if(fx)art(fx,W,TH+FOOT,TH,P,FOOT);else{ctx.fillStyle=bg;ctx.fillRect(0,0,W,TH+FOOT)}
-  for(let i=0;i<4;i++){
-    const y=P+i*(PH+G);
-    ctx.filter=FILTERS[st.filter][1];const drew=cut(ctx,i,P,y,900,PH);ctx.filter='none';
+  for(let i=0;i<L.n;i++){
+    const x=P+(i%L.cols)*(CW+G),y=P+Math.floor(i/L.cols)*(PH+G);
+    ctx.filter=FILTERS[st.filter][1];const drew=cut(ctx,i,x,y,CW,PH);ctx.filter='none';
     if(drew!==false);
     else{
-      ctx.fillStyle=ink6+'12';ctx.fillRect(P,y,900,PH);
+      ctx.fillStyle=ink6+'12';ctx.fillRect(x,y,CW,PH);
       ctx.fillStyle=ink6+'55';ctx.font='400 72px "Gowun Batang", serif';
-      ctx.fillText('0'+(i+1),W/2,y+PH/2);
+      ctx.fillText('0'+(i+1),x+CW/2,y+PH/2);
     }
   }
   if(fx)art(fx,W,TH+FOOT,TH,P,FOOT,'fg');
@@ -344,7 +388,7 @@ function paint(cv,K,cut){
   ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);ctx=prev;
 }
 function render(){
-  paint(c,1,(g,i,x,y,w,h)=>shots[i]?g.drawImage(shots[i],x,y,w,h):false);
+  paint(c,1,(g,i,x,y,w,h)=>shots[i]?fitCut(g,shots[i],x,y,w,h,false):false);
   $('result').src=c.toDataURL('image/jpeg',.92);
   $('result').style.maxHeight=(step===6||step===7)?'min(44vh,400px)':'';
   const sb=$('save');if(sb)sb.disabled=!shots.some(Boolean);
@@ -357,7 +401,10 @@ function saveBlob(blob,name){
   if(navigator.canShare&&navigator.canShare({files:[f]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){navigator.share({files:[f],title:name}).catch(e=>{if(e.name!=='AbortError')dl()});return}
   dl();
 }
-$('save').onclick=()=>{c.toBlob(b=>saveBlob(b,'screen-studio_4cut_'+Date.now()+'.jpg'),'image/jpeg',.92)};
+// 저장은 미리보기의 2배 크기로 다시 그림 (인쇄해도 안 깨지게)
+let hiBlob=null;
+function prepPhoto(){hiBlob=null;const hc=document.createElement('canvas');paint(hc,2,(g,i,x,y,w,h)=>shots[i]?fitCut(g,shots[i],x,y,w,h,false):false);hc.toBlob(b=>hiBlob=b,'image/jpeg',.95)}
+$('save').onclick=()=>{const name='screen-studio_'+LAYOUTS[st.layout].id+'_'+Date.now()+'.jpg';if(hiBlob)saveBlob(hiBlob,name);else c.toBlob(b=>saveBlob(b,name),'image/jpeg',.92)};
 // 고른 네 컷의 셔터 직전 영상을 프레임 안에서 같이 틀어 영상 파일 하나로 만듦.
 // 저장 화면에 들어오면 미리 만들어 둠 → 버튼 누르면 사진처럼 바로 다운로드.
 async function makeVideo(){
@@ -385,12 +432,12 @@ async function makeVideo(){
 async function prepVideo(){
   const b=$('saveVideo');
   if(!MIME){b.disabled=true;$('vidInfo').textContent='이 브라우저는 영상 녹화를 지원하지 않아요';return}
-  const key=picked.join()+'|'+st.frame+'|'+$('caption').value;
-  if(vidReady&&vidReady.key===key){b.disabled=false;$('vidInfo').textContent='네 컷 영상 준비됐어요';return}
+  const key=picked.join()+'|'+st.layout+'|'+st.frame+'|'+$('caption').value;
+  if(vidReady&&vidReady.key===key){b.disabled=false;$('vidInfo').textContent=LAYOUTS[st.layout].word+' 컷 영상 준비됐어요';return}
   b.disabled=true;vidReady=null;$('vidInfo').textContent='영상 만드는 중이에요…';
   for(let t=0;t<30&&!picked.every(i=>clips[i]);t++)await sleep(100);
   if(!picked.every(i=>clips[i])){$('vidInfo').textContent='녹화된 영상이 없어요';return}
-  try{const blob=await makeVideo();if(step!==6)return;vidReady={key,blob};window._lastVideo=blob;b.disabled=false;$('vidInfo').textContent='네 컷 영상 준비됐어요'}
+  try{const blob=await makeVideo();if(step!==6)return;vidReady={key,blob};window._lastVideo=blob;b.disabled=false;$('vidInfo').textContent=LAYOUTS[st.layout].word+' 컷 영상 준비됐어요'}
   catch(e){console.warn(e);$('vidInfo').textContent='영상을 만들지 못했어요'}
 }
 // 사진이랑 똑같은 방식으로 저장 (미리 만들어 둬서 누르면 바로 저장됨)
@@ -400,6 +447,17 @@ $('saveVideo').onclick=()=>{if(vidReady)saveBlob(vidReady.blob,'screen-studio_cl
 sw($('frames'),FRAMES,'frame');
 $('caption').oninput=render;
 if(!MIME){$('saveVideo').textContent='영상 저장 (지원 안 됨)';$('saveNote').textContent='이 브라우저는 영상 녹화를 지원하지 않아 사진만 저장돼요.'}
+// 규격 고르기
+function setLayout(i){
+  st.layout=i;const L=LAYOUTS[i];PICK=L.n;
+  [...$('layouts').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+  $('pickMax').textContent=L.n;$('pickTitle').innerHTML='여덟 장 중에<br>'+L.word+' 장을 골라요';
+  $('result').alt='완성된 '+L.word+' 컷';$('thumbs').classList.toggle('n3',L.n===3);render();
+}
+$('layouts').innerHTML=LAYOUTS.map((L,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===st.layout}">${L.name}</button>`).join('');
+$('layouts').onclick=e=>{const b=e.target.closest('button');if(b)setLayout(+b.dataset.i)};
+// 처음으로: 다음 사람이 바로 찍을 수 있게 초기화 (규격·프레임은 그대로)
+$('restart').onclick=()=>{taken=[];shots=[];picked=[];clips=[];vidReady=null;hiBlob=null;$('caption').value='';$('thumbs').innerHTML='';render();go(1)};
 go(1);
 render();
 document.fonts?.ready.then(render);

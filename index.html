@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F6F2EC">
-<title>Screen studio — 네 컷을 화면에 담아요</title>
-<link rel="stylesheet" href="style.css?v=8">
+<title>Screen Studio — 화면으로 찍는 네 컷</title>
+<meta name="description" content="노트북·패드·폰 카메라로 바로 찍는 네 컷 사진. 사진과 영상은 기기 안에서만 처리돼요.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Screen Studio">
+<meta property="og:description" content="노트북·패드·폰 카메라로 바로 찍는 네 컷 사진">
+<meta property="og:image" content="https://baconcheeze1227-alt.github.io/insaeng4cut/og.png">
+<meta property="og:url" content="https://baconcheeze1227-alt.github.io/insaeng4cut/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body data-step="1">
 
@@ -57,6 +66,17 @@
 
     <div class="note" id="camNote">버튼을 눌러 8컷 · 영상 같이 녹화</div>
 
+    <!-- 규격 고르기 (임시 UI, 디자인 오면 교체) -->
+    <div class="opt" id="layoutOpt">
+      <div class="opt-head"><h3>규격</h3><span class="sub">완성 사진 모양</span></div>
+      <div class="sw chips" id="layouts"></div>
+    </div>
+    <!-- 카메라 고르기: 카메라가 2개 이상일 때만 보임 -->
+    <div class="opt" id="camOpt" hidden>
+      <div class="opt-head"><h3>카메라</h3></div>
+      <select id="camSel" aria-label="카메라 고르기"></select>
+    </div>
+
     <div class="action-bar">
       <button type="button" class="ghost icon" id="flip" aria-label="카메라 전환"><span class="ic-flip" aria-hidden="true"></span></button>
       <button type="button" class="cta" id="toTimer" disabled>촬영하러 가기</button>
@@ -84,14 +104,14 @@
   <section class="step" data-step="4" aria-label="4단계 네 장 고르기">
     <div class="s-head">
       <p class="eyebrow">STEP 03 — PICK</p>
-      <h1>여덟 장 중에<br>네 장을 골라요</h1>
+      <h1 id="pickTitle">여덟 장 중에<br>네 장을 골라요</h1>
       <p class="lede" id="pickHint">마음에 드는 순서대로 눌러 주세요. 고른 순서가 위에서부터 차례예요.</p>
     </div>
 
     <div class="pick-grid" id="thumbs" role="group" aria-label="찍은 여덟 장"></div>
 
     <div class="pick-bar">
-      <span class="pick-count"><b id="pickCount">0</b> / 4 고름</span>
+      <span class="pick-count"><b id="pickCount">0</b> / <span id="pickMax">4</span> 고름</span>
       <button type="button" class="ghost" id="reshoot">다시 찍기</button>
       <button type="button" class="cta" id="toDeco" disabled>꾸미기</button>
     </div>
@@ -139,13 +159,14 @@
     <div class="slot" data-slot="result"></div>
 
     <div class="card result-card">
-      <div class="rc-line"><span>사진</span><b>1 × 4 네 컷</b></div>
+      <div class="rc-line"><span>사진</span><b id="rcLayout">1 × 4 네 컷</b></div>
       <div class="rc-line"><span>영상</span><b id="vidInfo">촬영 영상</b></div>
     </div>
 
     <div class="action-bar stack">
       <button type="button" class="cta" id="save" disabled>사진 저장</button>
       <button type="button" class="ghost wide" id="saveVideo" disabled>영상 저장</button>
+      <button type="button" class="ghost wide" id="restart">처음으로 (다음 사람 찍기)</button>
     </div>
   </section>
 
