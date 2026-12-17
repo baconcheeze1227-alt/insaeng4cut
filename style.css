@@ -236,3 +236,12 @@ body.is-busy .shutter{pointer-events:none}
 .restart{display:block;width:100%;margin-top:10px;min-height:48px}
 /* 더블탭·핀치 확대 막기 (Claude) */
 html,body,*{touch-action:manipulation}
+/* 시작 화면 (Claude 임시) */
+body[data-step="0"] .topbar,body[data-step="0"] .foot{display:none}
+.splash-hit{all:unset;box-sizing:border-box;width:100%;min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;cursor:pointer}
+.brand-mark.big{grid-template-columns:22px 22px;gap:6px}.brand-mark.big i{width:22px;height:22px;border-radius:5px}
+.splash-logo{font:400 clamp(40px,8vw,64px)/1.05 var(--serif);letter-spacing:.03em;color:var(--ink)}
+.splash-slogan{font:400 17px/1.6 var(--font);color:var(--ink2)}
+.splash-tap{margin-top:28px;font:500 12px var(--mono);letter-spacing:.24em;color:var(--accent);animation:tap 1.6s ease-in-out infinite}
+@keyframes tap{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.splash-tap{animation:none}}

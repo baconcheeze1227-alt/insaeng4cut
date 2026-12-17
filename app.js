@@ -77,7 +77,7 @@ let go=function(n){
   if(rs){rs.appendChild(previewEl)}
   document.body.dataset.step=n;
   const d=n;
-  $('stepNow').textContent='0'+d+' / 06';
+  $('stepNow').textContent=d?'0'+d+' / 06':'';
   if(n>=2&&!camStarted){camStarted=true;start()}   // 카메라는 2단계에 처음 들어갈 때 켬
   [...$('flowBar').children].forEach((b,i)=>{b.classList.toggle('done',i<d-1);b.classList.toggle('cur',i===d-1)});
   if(n!==3)ringStop();
@@ -91,6 +91,7 @@ $('prev').onclick=()=>{if(step>1)go(step-1)};
 document.querySelectorAll('[data-go]').forEach(b=>{b.onclick=()=>go(+b.dataset.go)});
 let camStarted=false;
 $('toStart').onclick=()=>go(2);
+$('splash').onclick=()=>go(1);   // 시작 화면: 아무 데나 누르면 규격 고르기로
 $('toShoot').onclick=()=>go(3);
 $('toSave').onclick=()=>go(6);
 
@@ -251,7 +252,11 @@ const art=(fx,W,H,TH,P,FOOT,L)=>{
   let s=11;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
   const star=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+r*.14,y-r*.14,x+r,y);ctx.quadraticCurveTo(x+r*.14,y+r*.14,x,y+r);ctx.quadraticCurveTo(x-r*.14,y+r*.14,x-r,y);ctx.quadraticCurveTo(x-r*.14,y-r*.14,x,y-r);ctx.closePath();ctx.fill()};
   if(fx.startsWith('pat:')){const Q=PATS[fx.slice(4)];if(L==='fg')return;Q.d(ctx,W,H);
-    ctx.fillStyle=Q.plate;ctx.beginPath();ctx.roundRect?ctx.roundRect(P,TH+10,W-2*P,FOOT-30,18):ctx.rect(P,TH+10,W-2*P,FOOT-30);ctx.fill();return}
+    // 하단도 무늬로 채우고, 글씨 뒤에만 작은 판 (글씨 폭에 맞춤)
+    const S=W>1000?.86:1;ctx.font='400 '+Math.round(62*S)+'px "Gowun Batang", serif';
+    const tw=Math.max(ctx.measureText($('caption').value.trim()||'Screen studio').width,300*S);
+    const pw=Math.min(W-2*P,tw+120*S),ph=FOOT*.86,py=TH+FOOT*.07;
+    ctx.fillStyle=Q.plate;ctx.beginPath();ctx.roundRect?ctx.roundRect(W/2-pw/2,py,pw,ph,18):ctx.rect(W/2-pw/2,py,pw,ph);ctx.fill();return}
   if(L!=='fg'){
     if(fx==='xmas'){
       /* 로열 스튜어트 타탄: 빨강 바탕 + 초록·남색 굵은 격자 + 흰 줄·노란 줄 */
@@ -503,7 +508,7 @@ $('restart').onclick=()=>{taken=[];shots=[];picked=[];clips=[];vidReady=null;hiB
 for(const t of['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let lastTap=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTap<350&&!e.target.closest('input,select,textarea,button,a'))e.preventDefault();lastTap=t},{passive:false});
-go(1);
+go(0);
 render();
 document.fonts?.ready.then(render);
 // 뷰티 보정: 항상 자동 (눈·턱 35%, 피부 40%)
