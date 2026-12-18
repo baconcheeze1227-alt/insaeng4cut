@@ -143,7 +143,7 @@ let camStarted=false;
 $('toStart').onclick=()=>go(2);
 $('splash').onclick=()=>go(1);   // 시작 화면: 아무 데나 누르면 규격 고르기로
 $('toShoot').onclick=()=>go(3);
-$('toSave').onclick=()=>go(6);
+$('toSave').onclick=()=>{selCut(-1);go(6)};
 
 function timerNote(){}
 
@@ -208,11 +208,25 @@ function upright(src,k,cache){
   return cv;
 }
 // 4:3 칸에 가운데 맞춰 자르기 + 전면 카메라는 좌우 반전
-function fitCut(g,src,x,y,w,h,mirror){
+// a: 컷 위치·크기 조정 {x,y: 보이는 폭·높이 대비 이동, s: 확대 배율}
+function fitCut(g,src,x,y,w,h,mirror,a){
   const vw=src.videoWidth||src.width,vh=src.videoHeight||src.height;if(!vw)return false;
   let sw=vw,sh=vw/(w/h);if(sh>vh){sh=vh;sw=vh*(w/h)}
+  let sx=(vw-sw)/2,sy=(vh-sh)/2;
+  if(a){const s=a.s||1;const nw=sw/s,nh=sh/s;sx+=(sw-nw)/2;sy+=(sh-nh)/2;sw=nw;sh=nh;
+    sx-=(mirror?-1:1)*a.x*sw;sy-=a.y*sh;sx=Math.max(0,Math.min(vw-sw,sx));sy=Math.max(0,Math.min(vh-sh,sy))}
   g.save();if(mirror){g.translate(x*2+w,0);g.scale(-1,1)}
-  g.drawImage(src,(vw-sw)/2,(vh-sh)/2,sw,sh,x,y,w,h);g.restore();
+  g.drawImage(src,sx,sy,sw,sh,x,y,w,h);g.restore();
+}
+// 꾸미기에서 컷마다 위치·크기 조정한 값 (칸 순서대로)
+let adj=[];
+// 조정값이 사진 밖으로 안 나가게 맞춤
+function clampAdj(i){
+  const a=adj[i],src=shots[i];if(!a||!src)return;const L=LAYOUTS[st.layout];
+  a.s=Math.max(1,Math.min(3,a.s));
+  const vw=src.width,vh=src.height;let sw=vw,sh=vw/(L.cw/L.ch);if(sh>vh){sh=vh;sw=vh*(L.cw/L.ch)}
+  sw/=a.s;sh/=a.s;const mx=(vw-sw)/2/sw,my=(vh-sh)/2/sh;
+  a.x=Math.max(-mx,Math.min(mx,a.x));a.y=Math.max(-my,Math.min(my,a.y));
 }
 /* ── 한 컷 담기 (보정된 화면 그대로, 필터는 꾸미기에서 입힘) ── */
 // 카메라 원본 해상도 그대로 담음 (4:3으로만 자름). 칸 모양에 맞춘 자르기는 합칠 때 함.
@@ -296,7 +310,7 @@ $('thumbs').onclick=e=>{
 };
 $('retake').onclick=()=>go(3);
 $('shootRetake').onclick=()=>{if(!busy)session()};
-$('toDeco').onclick=()=>{shots=picked.map(i=>taken[i]);go(5)};
+$('toDeco').onclick=()=>{shots=picked.map(i=>taken[i]);adj=shots.map(()=>({x:0,y:0,s:1}));selCut(-1);go(5)};
 
 const art=(fx,W,H,TH,P,FOOT,L)=>{
   let s=11;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
@@ -464,7 +478,7 @@ function paint(cv,K,cut){
   ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);ctx=prev;
 }
 function render(){
-  paint(c,1,(g,i,x,y,w,h)=>shots[i]?fitCut(g,shots[i],x,y,w,h,false):false);
+  paint(c,1,(g,i,x,y,w,h)=>shots[i]?fitCut(g,shots[i],x,y,w,h,false,adj[i]):false);
   $('result').src=c.toDataURL('image/jpeg',.92);
   $('result').style.maxHeight=(step===6||step===7)?'min(44vh,400px)':'';
   const sb=$('save');if(sb)sb.disabled=!shots.some(Boolean);
@@ -479,7 +493,7 @@ function saveBlob(blob,name){
 }
 // 저장은 미리보기의 2배 크기로 다시 그림 (인쇄해도 안 깨지게)
 let hiBlob=null;
-function prepPhoto(){hiBlob=null;const hc=document.createElement('canvas');paint(hc,2,(g,i,x,y,w,h)=>shots[i]?fitCut(g,shots[i],x,y,w,h,false):false);hc.toBlob(b=>hiBlob=b,'image/jpeg',.95)}
+function prepPhoto(){hiBlob=null;const hc=document.createElement('canvas');paint(hc,2,(g,i,x,y,w,h)=>shots[i]?fitCut(g,shots[i],x,y,w,h,false,adj[i]):false);hc.toBlob(b=>hiBlob=b,'image/jpeg',.95)}
 $('save').onclick=()=>{const name='screen-studio_'+LAYOUTS[st.layout].id+'_'+Date.now()+'.jpg';if(hiBlob)saveBlob(hiBlob,name);else c.toBlob(b=>saveBlob(b,name),'image/jpeg',.92)};
 // 고른 네 컷의 셔터 직전 영상을 프레임 안에서 같이 틀어 영상 파일 하나로 만듦.
 // 저장 화면에 들어오면 미리 만들어 둠 → 버튼 누르면 사진처럼 바로 다운로드.
@@ -492,7 +506,7 @@ async function makeVideo(){
   const rc=vids.map(()=>document.createElement('canvas'));
   const cv=document.createElement('canvas');
   const draw=()=>paint(cv,.6,(g,i,x,y,w,h)=>{const e=vids[i];if(!e.videoWidth)return false;const j=picked[i];
-    return fitCut(g,upright(e,clipRot[j],rc[i]),x,y,w,h,clipFacing[j]==='user')});
+    return fitCut(g,upright(e,clipRot[j],rc[i]),x,y,w,h,clipFacing[j]==='user',adj[i])});
   draw();
   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:MIME,videoBitsPerSecond:4e6}),parts=[];
   rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
@@ -508,7 +522,7 @@ async function makeVideo(){
 async function prepVideo(){
   const b=$('saveVideo');
   if(!MIME){b.disabled=true;$('vidInfo').textContent='이 브라우저는 영상 녹화를 지원하지 않아요';return}
-  const key=picked.join()+'|'+st.layout+'|'+st.frame+'|'+$('caption').value;
+  const key=picked.join()+'|'+st.layout+'|'+st.frame+'|'+$('caption').value+'|'+JSON.stringify(adj);
   if(vidReady&&vidReady.key===key){b.disabled=false;$('vidInfo').textContent=LAYOUTS[st.layout].word+' 컷 영상 준비됐어요';return}
   b.disabled=true;vidReady=null;$('vidInfo').textContent='영상 만드는 중이에요…';
   for(let t=0;t<30&&!picked.every(i=>clips[i]);t++)await sleep(100);
@@ -532,11 +546,57 @@ function setLayout(i){
 }
 $('fmtOptions').onclick=e=>{const b=e.target.closest('.fmt');if(b)setLayout(LAYOUTS.findIndex(L=>L.id===b.dataset.fmt))};
 // 처음으로: 다음 사람이 바로 찍을 수 있게 초기화 (규격·프레임은 그대로)
-$('restart').onclick=()=>{taken=[];shots=[];picked=[];clips=[];vidReady=null;hiBlob=null;$('caption').value='Screen studio';$('thumbs').innerHTML='';render();go(2)};
+$('restart').onclick=()=>{adj=[];selCut(-1);taken=[];shots=[];picked=[];clips=[];vidReady=null;hiBlob=null;$('caption').value='Screen studio';$('thumbs').innerHTML='';render();go(2)};
 // 화면 확대 막기: 아이폰은 viewport 설정을 무시해서 제스처를 직접 막음
 for(const t of['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let lastTap=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTap<350&&!e.target.closest('input,select,textarea,button,a'))e.preventDefault();lastTap=t},{passive:false});
+/* ── 꾸미기: 컷 눌러서 위치·크기 조정 ──
+   컷을 한 번 누르면 고름 → 끌어서 위아래·좌우 이동, 두 손가락(또는 휠·버튼)으로 확대·축소 */
+let sel=-1;
+function cellAt(px,py){ // 미리보기 이미지 위 좌표 → 칸 번호
+  const L=LAYOUTS[st.layout],img=$('result'),r=img.getBoundingClientRect(),k=c.width/r.width;
+  const X=(px-r.left)*k,Y=(py-r.top)*k;
+  for(let i=0;i<L.n;i++){const x=L.P+(i%L.cols)*(L.cw+L.G),y=L.P+Math.floor(i/L.cols)*(L.ch+L.G);
+    if(X>=x&&X<=x+L.cw&&Y>=y&&Y<=y+L.ch)return i}
+  return -1;
+}
+function selCut(i){
+  sel=i;const box=$('cutBox'),bar=$('cutBar');if(!box)return;
+  const img=$('result');img.style.touchAction=i<0?'pan-y':'none';
+  bar.hidden=i<0;if(i<0){box.hidden=true;return}
+  const L=LAYOUTS[st.layout],r=img.getBoundingClientRect(),pr=$('previewBox').getBoundingClientRect(),k=r.width/c.width;
+  const x=L.P+(i%L.cols)*(L.cw+L.G),y=L.P+Math.floor(i/L.cols)*(L.ch+L.G);
+  Object.assign(box.style,{left:(r.left-pr.left+x*k)+'px',top:(r.top-pr.top+y*k)+'px',width:L.cw*k+'px',height:L.ch*k+'px'});
+  box.hidden=false;$('cutNo').textContent=(i+1)+'번 컷';
+}
+(function(){
+  const img=$('result'),pts=new Map();let start=null;
+  img.addEventListener('pointerdown',e=>{
+    if(step!==5)return;const i=cellAt(e.clientX,e.clientY);
+    if(i!==sel){if(i>=0)selCut(i);return}
+    if(i<0)return;img.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const a=adj[sel],p=[...pts.values()];start={a:{...a},p:p.map(q=>({...q})),d:p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0};
+    e.preventDefault();
+  });
+  img.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)||sel<0||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const L=LAYOUTS[st.layout],r=img.getBoundingClientRect(),cellW=L.cw*r.width/c.width,cellH=L.ch*r.width/c.width;
+    const p=[...pts.values()],a=adj[sel];
+    if(p.length>1&&start.p.length>1){a.s=start.a.s*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/(start.d||1)}
+    else{a.x=start.a.x+(p[0].x-start.p[0].x)/cellW;a.y=start.a.y+(p[0].y-start.p[0].y)/cellH}
+    clampAdj(sel);render();
+  });
+  const up=e=>{pts.delete(e.pointerId);start=null;if(pts.size){const p=[...pts.values()];start={a:{...adj[sel]},p:p.map(q=>({...q})),d:0}}};
+  img.addEventListener('pointerup',up);img.addEventListener('pointercancel',up);
+  img.addEventListener('wheel',e=>{if(sel<0||step!==5)return;e.preventDefault();adj[sel].s*=e.deltaY<0?1.06:1/1.06;clampAdj(sel);render()},{passive:false});
+  const z=f=>{if(sel<0)return;adj[sel].s*=f;clampAdj(sel);render()};
+  $('cutIn').onclick=()=>z(1.15);$('cutOut').onclick=()=>z(1/1.15);
+  $('cutReset').onclick=()=>{if(sel<0)return;adj[sel]={x:0,y:0,s:1};render()};
+  $('cutDone').onclick=()=>selCut(-1);
+  addEventListener('resize',()=>{if(sel>=0)selCut(sel)});
+  document.addEventListener('pointerdown',e=>{if(sel>=0&&!e.target.closest('#previewBox,#cutBar'))selCut(-1)});
+})();
 go(0);
 render();
 document.fonts?.ready.then(render);
@@ -544,3 +604,4 @@ document.fonts?.ready.then(render);
 if(Beauty.init(v,$('view')))stageEl.classList.add('fx');
 Beauty.set({eye:.35,jaw:.35,skin:.4});
 }
+

@@ -19,7 +19,7 @@
 <meta property="og:image" content="https://baconcheeze1227-alt.github.io/insaeng4cut/og.png">
 <meta property="og:url" content="https://baconcheeze1227-alt.github.io/insaeng4cut/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body data-step="0">
 
@@ -178,7 +178,17 @@
       <div id="previewBox" class="preview-box">
         <canvas id="c" hidden></canvas>
         <img id="result" alt="완성된 네 컷">
+        <div id="cutBox" class="cut-box" hidden></div>
       </div>
+    </div>
+
+    <p class="cut-hint">사진을 누르면 위치와 크기를 바꿀 수 있어요.</p>
+    <div id="cutBar" class="cut-bar" hidden>
+      <span id="cutNo" class="cut-no">1번 컷</span>
+      <button type="button" id="cutOut" aria-label="축소">−</button>
+      <button type="button" id="cutIn" aria-label="확대">+</button>
+      <button type="button" id="cutReset">원래대로</button>
+      <button type="button" id="cutDone" class="on">완료</button>
     </div>
 
     <div class="opts">
@@ -227,6 +237,6 @@
 <footer class="foot"><span>SCREEN STUDIO — FOUR CUTS, ONE SCREEN</span><span>사진과 영상은 이 기기 안에서만 처리돼요</span></footer>
 
 <script src="beauty.js?v=2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
